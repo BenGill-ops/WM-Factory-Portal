@@ -157,6 +157,20 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .res{grid-column:1/-1;font-weight:700;font-size:.9rem;color:var(--amber);display:none}
 .pl.short .res{display:block}
 @media (max-width:820px){.pl{grid-template-columns:minmax(0,1fr) auto}.step{grid-column:1/-1;justify-content:flex-end}}
+.plbars{grid-column:1/-1;border-top:2px solid var(--bg);margin-top:4px;padding-top:4px}
+.pb{display:grid;grid-template-columns:128px minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:7px 0;border-bottom:1px solid var(--bg)}
+.pb:last-child{border-bottom:0}
+.pbn{font-size:.85rem;font-weight:700;color:var(--muted)}
+.pbc{display:flex;flex-wrap:wrap;gap:6px}
+.pbc i{font-style:normal;font-weight:700;font-size:1.05rem;background:var(--bg);border-radius:7px;padding:3px 9px;white-space:nowrap}
+.pbc i small{font-weight:600;color:var(--muted);font-size:.8rem}
+.pbc i.h{background:var(--amber-soft);color:var(--amber);text-decoration:line-through}
+.pbw{text-align:right;font-size:.85rem;font-weight:600;color:var(--muted);white-space:nowrap}
+.pbw b{font-size:1.05rem;color:var(--ink)}
+.pbw .tag{display:block;margin-top:3px;white-space:normal}
+.pbw small{display:block;font-size:.78rem;font-weight:600}
+.pb.off .pbn{color:var(--green-dark)}
+@media (max-width:600px){.pb{grid-template-columns:minmax(0,1fr) auto}.pbn{grid-column:1/-1}}
 .foot{flex:none;background:var(--surface);border-top:2px solid var(--line);padding:10px 16px max(10px,env(safe-area-inset-bottom));display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 .foot .sum{flex:1;min-width:200px;font-weight:700;font-size:1.05rem}
 .foot .sum small{display:block;font-weight:500;color:var(--muted);font-size:.8rem}
@@ -848,7 +862,8 @@ function jobHTML(){
     const list=pickSorted().filter(l=>S.filter==='all'||(S.filter==='todo'&&l.qty_in_stock==null)||(S.filter==='short'&&shortOf(l)>0));
     const hi=[...heldSet()].sort((a,b)=>itemNo(a)-itemNo(b));
     h+='<div class="main"><div class="pad">'+vqNote()+(hi.length?'<div class="note">'+hi.map(itemLabel).join(', ')+(hi.length>1?' are':' is')+' on hold on the cut sheet. This pick sheet still counts the bars for '+(hi.length>1?'them':'it')+'.</div>':'')+
-      '<div class="bar2">'+[['all','All '+S.pick.length],['todo','Still to count'],['short','Short']].map(c=>'<button class="chip'+(S.filter===c[0]?' on':'')+'" data-act="filter" data-v="'+c[0]+'">'+c[1]+'</button>').join('')+'</div>'+
+      '<div class="bar2">'+[['all','All '+S.pick.length],['todo','Still to count'],['short','Short']].map(c=>'<button class="chip'+(S.filter===c[0]?' on':'')+'" data-act="filter" data-v="'+c[0]+'">'+c[1]+'</button>').join('')+
+      (S.bars.length?'<span style="flex:1"></span><button class="chip'+(showCuts()?' on':'')+'" data-act="pkcuts" aria-pressed="'+showCuts()+'">'+(showCuts()?'Hide cut lengths':'Show cut lengths')+'</button>':'')+'</div>'+
       (list.length?'<div class="pick">'+list.map(l=>pickRow(l,mf)).join('')+'</div>':'<div class="empty">'+(S.filter==='todo'?'<b>Every line is counted</b>Tap Send to office below.':'Nothing short.')+'</div>')+
       '</div></div><div class="foot" id="foot">'+footHTML()+'</div>';
     return h;
@@ -869,7 +884,32 @@ function pickRow(l,mf){
     '<div class="have'+(l.qty_in_stock==null?' blank':'')+'"><b class="num">'+(l.qty_in_stock==null?'–':l.qty_in_stock)+'</b><span>in stock</span></div>'+
     '<button class="sb" data-act="pk" data-id="'+l.id+'" data-v="plus" aria-label="One more in stock">+</button>'+
     '<button class="sb wide all'+(l.qty_in_stock===l.qty_needed?' on':'')+'" data-act="pk" data-id="'+l.id+'" data-v="all">All here</button></div>'+
-    '<div class="res">Order '+s+'</div></div>';
+    '<div class="res">Order '+s+'</div>'+pickBarsHTML(l)+'</div>';
+}
+// Under each pick line: what gets cut from every bar of that extrusion and what is left over,
+// so a short bar can be taken from the offcut rack instead of a full length. Bars with the same
+// cuts are shown once. "Needs" is the bar length less vQuote's waste (so it allows for the saw cuts).
+const showCuts=()=>{try{return localStorage.getItem('wm_saw_pkcuts')!=='0'}catch(e){return true}};
+function pickBars(l){
+  const all=S.bars.filter(b=>b.extrusion===l.extrusion&&+b.bar_length_mm===+l.bar_length_mm);
+  const same=all.filter(b=>(b.finish||'')===(l.finish||''));
+  return same.length?same:all;
+}
+function pickBarsHTML(l){
+  if(!showCuts())return'';
+  const bars=pickBars(l);if(!bars.length)return'';
+  const H=heldSet(),rows=[],by={};
+  bars.forEach(b=>{
+    const k=JSON.stringify([(b.cuts||[]).map(c=>[c.size,c.qty,H.has(c.item)?1:0]),b.waste_mm]);
+    if(by[k])by[k].n++;else rows.push(by[k]={b:b,n:1});
+  });
+  return '<div class="plbars">'+rows.map(r=>{
+    const b=r.b,cuts=b.cuts||[],sum=cuts.reduce((a,c)=>a+c.size*c.qty,0);
+    const need=b.waste_mm!=null&&b.bar_length_mm?b.bar_length_mm-b.waste_mm:sum;
+    const off=b.bar_length_mm>0&&need>0&&need<=b.bar_length_mm/2;
+    return '<div class="pb'+(off?' off':'')+'"><span class="pbn num">'+(r.n>1?r.n+' bars the same':'Bar '+esc(b.bar_no))+'</span>'+
+      '<span class="pbc num">'+cuts.map(c=>'<i'+(H.has(c.item)?' class="h" title="On hold"':'')+'>'+mm(c.size)+(c.qty>1?'<small> × '+c.qty+'</small>':'')+'</i>').join('')+'</span>'+
+      '<span class="pbw num">'+(b.waste_mm!=null?'<b>'+mm(b.waste_mm)+'</b> waste':'')+(off?'<span class="tag green">An offcut of '+mm(need)+' or longer will do</span>':need>0?'<small>uses '+mm(need)+'</small>':'')+'</span></div>'}).join('')+'</div>';
 }
 function footHTML(){
   const j=S.job,counted=S.pick.filter(l=>l.qty_in_stock!=null).length,short=S.pick.reduce((a,l)=>a+shortOf(l),0);
@@ -1308,6 +1348,7 @@ document.addEventListener('click',function(ev){
   else if(a==='back'){S.view='jobs';S.job=null;loadJobs()}
   else if(a==='tab'){S.tab=v;render()}
   else if(a==='filter'){S.filter=v;render()}
+  else if(a==='pkcuts'){try{localStorage.setItem('wm_saw_pkcuts',showCuts()?'0':'1')}catch(e){}render(true)}
   else if(a==='pk')setPick(id,v);
   else if(a==='send')sendPick();
   else if(a==='ordered')setOrdered(v==='1');

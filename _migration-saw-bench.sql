@@ -236,6 +236,8 @@ alter table public.saw_bars add column if not exists done_cuts jsonb not null de
 -- those three headings too. Jobs added by hand (pin_pick) are listed regardless.
 -- Production weeks (27/11/2026): no database change; the page groups both lists by the Monday
 -- of the week of production_jobs.due_date.
+-- Pick sheet cut lengths (1/12/2026): no database change; the pick sheet lists each bar's cuts
+-- and waste (from saw_bars) under its extrusion line.
 
 -- Refresh button (30/11/2026): staff ask the office PC to copy ESP and vQuote now instead of
 -- waiting for the 15-minute run. esp-refresh-watch.ps1 on the office PC (task "WM Saw Bench
