@@ -260,3 +260,197 @@ drop policy if exists "staff read sync requests" on public.sync_requests;
 create policy "staff read sync requests" on public.sync_requests for select to authenticated using (is_staff());
 revoke all on public.sync_requests from anon;
 grant select, insert on public.sync_requests to authenticated;
+
+-- Late size changes (1/12/2026): when vQuote's cutting plan for a job on the Saw Bench changes,
+-- the cut sheet swaps to the new plan by itself. Ticks for pieces that did not change are kept,
+-- every changed cut is marked (saw_bars.changed), pieces already cut at the old size are flagged,
+-- and the job keeps a record of what changed (saw_jobs.change_log) until a supervisor clears it.
+alter table public.saw_bars add column if not exists changed jsonb not null default '{}'::jsonb;
+alter table public.saw_jobs add column if not exists change_log jsonb not null default '[]'::jsonb;
+
+create or replace function public.saw_sync_job_from_vquote(p_job bigint)
+returns jsonb language plpgsql security definer set search_path to 'public' as $fn$
+declare
+  j public.saw_jobs%rowtype;
+  m public.vquote_cutplans%rowtype;
+  v_changes jsonb; v_bars jsonb; v_entry jsonb;
+begin
+  select * into j from saw_jobs where id = p_job for update;
+  if not found or j.status <> 'Active' or coalesce(j.source, '') <> 'vquote' or coalesce(j.quote_num, '') !~ '^\d{1,9}$' then return null; end if;
+  select * into m from vquote_cutplans where quote_num = j.quote_num::int;
+  if not found or coalesce(m.bar_count, 0) = 0 then return null; end if;
+  if not exists (select 1 from saw_bars where job_id = p_job) then return null; end if;
+
+  drop table if exists _sw_old, _sw_new, _sw_k, _sw_pair, _sw_rows, _sw_pl, _sw_desc;
+
+  -- every piece on the cut sheet as it stands: how many, and how many are already cut
+  create temp table _sw_old on commit drop as
+    select b.extrusion, coalesce(b.finish, '') as finish, coalesce(c->>'item', '') as item,
+           coalesce(c->>'l', '') as l, coalesce(c->>'r', '') as r, (c->>'size')::int as size, coalesce((c->>'full')::int, 0) as fl,
+           sum((c->>'qty')::int)::int as qty,
+           sum(case when b.done_cuts @> to_jsonb((ord - 1)::int) then (c->>'qty')::int else 0 end)::int as cut
+    from saw_bars b cross join lateral jsonb_array_elements(b.cuts) with ordinality as t(c, ord)
+    where b.job_id = p_job
+    group by 1, 2, 3, 4, 5, 6, 7;
+
+  -- every cut row of vQuote's plan as it is now
+  create temp table _sw_new on commit drop as
+    select (bord - 1)::int as bord, (cord - 1)::int as cidx, b->>'extrusion' as extrusion, coalesce(b->>'finish', '') as finish,
+           coalesce(c->>'item', '') as item, coalesce(c->>'l', '') as l, coalesce(c->>'r', '') as r,
+           (c->>'size')::int as size, coalesce((c->>'full')::int, 0) as fl, (c->>'qty')::int as qty
+    from jsonb_array_elements(m.bars) with ordinality as bb(b, bord)
+    cross join lateral jsonb_array_elements(coalesce(b->'cuts', '[]'::jsonb)) with ordinality as cc(c, cord);
+
+  -- piece by piece: how many before (oq), how many of those cut (oc), how many now (nq)
+  create temp table _sw_k on commit drop as
+    select extrusion, finish, item, l, r, size, fl,
+           coalesce(o.qty, 0) as oq, coalesce(o.cut, 0) as oc, coalesce(n.qty, 0) as nq
+    from _sw_old o
+    full join (select extrusion, finish, item, l, r, size, fl, sum(qty)::int as qty from _sw_new group by 1, 2, 3, 4, 5, 6, 7) n
+      using (extrusion, finish, item, l, r, size, fl);
+
+  if not exists (select 1 from _sw_k where oq <> nq) then
+    -- same pieces: nothing for the saw to worry about. Keep the sheet (and its ticks) as it is.
+    if j.quote_version is distinct from m.quote_vers::text or j.vq_synced_at is distinct from m.synced_at then
+      update saw_jobs set quote_version = m.quote_vers::text, vq_synced_at = m.synced_at where id = p_job;
+    end if;
+    return null;
+  end if;
+
+  -- pair what went away with what arrived, per item and extrusion, shortest with shortest
+  create temp table _sw_pair on commit drop as
+    with rem as (
+      select k.extrusion, k.item, k.size, k.l, k.r, k.finish,
+             (g <= k.oc - least(k.oc, k.nq)) as wascut,
+             row_number() over (partition by k.extrusion, k.item order by k.size, k.l, k.r, k.finish, g) as rn
+      from _sw_k k cross join lateral generate_series(1, k.oq - k.nq) as g where k.oq > k.nq),
+    addd as (
+      select k.extrusion, k.item, k.size, k.l, k.r, k.finish, k.fl,
+             row_number() over (partition by k.extrusion, k.item order by k.size, k.l, k.r, k.finish, g) as rn
+      from _sw_k k cross join lateral generate_series(1, k.nq - k.oq) as g where k.nq > k.oq)
+    select coalesce(a.extrusion, r.extrusion) as extrusion, coalesce(a.item, r.item) as item,
+           r.size as wsize, r.l as wl, r.r as wr, r.finish as wfinish, coalesce(r.wascut, false) as wcut,
+           a.size as nsize, a.l as nl, a.r as nr, a.finish as nfinish, a.fl as nfl
+    from rem r full join addd a on a.extrusion = r.extrusion and a.item = r.item and a.rn = r.rn;
+
+  -- each row of the new plan: already cut (carried over), changed, or neither
+  create temp table _sw_rows on commit drop as
+    select n.bord, n.cidx, n.extrusion, n.finish, n.item, n.l, n.r, n.size, n.fl, n.qty, k.oq, k.oc, k.nq,
+           sum(n.qty) over (partition by n.extrusion, n.finish, n.item, n.l, n.r, n.size, n.fl order by n.bord, n.cidx) as run
+    from _sw_new n join _sw_k k using (extrusion, finish, item, l, r, size, fl);
+
+  create temp table _sw_desc on commit drop as
+    select extrusion, max(description) as description from (
+      select b->>'extrusion' as extrusion, b->>'description' as description from jsonb_array_elements(m.bars) b
+      union all select extrusion, description from saw_bars where job_id = p_job) d
+    group by extrusion;
+
+  select coalesce(jsonb_agg(x order by (x->>'cut')::int desc, x->>'extrusion', x->>'item'), '[]'::jsonb) into v_changes from (
+    select jsonb_strip_nulls(jsonb_build_object(
+             'extrusion', p.extrusion, 'description', d.description, 'item', p.item,
+             'was', p.wsize, 'was_l', p.wl, 'was_r', p.wr, 'was_finish', p.wfinish,
+             'now', p.nsize, 'now_l', p.nl, 'now_r', p.nr, 'now_finish', p.nfinish,
+             'qty', count(*), 'cut', count(*) filter (where p.wcut))) as x
+    from _sw_pair p left join _sw_desc d on d.extrusion = p.extrusion
+    group by p.extrusion, d.description, p.item, p.wsize, p.wl, p.wr, p.wfinish, p.nsize, p.nl, p.nr, p.nfinish) q;
+
+  -- bars needed per extrusion and length, before and after
+  select coalesce(jsonb_agg(jsonb_build_object('extrusion', extrusion, 'description', description, 'finish', finish, 'len', len, 'was', was, 'now', nw)
+                            order by extrusion, len), '[]'::jsonb) into v_bars from (
+    select coalesce(o.extrusion, n.extrusion) as extrusion, coalesce(o.finish, n.finish) as finish, coalesce(o.len, n.len) as len,
+           coalesce(o.n, 0) as was, coalesce(n.n, 0) as nw,
+           (select description from _sw_desc d where d.extrusion = coalesce(o.extrusion, n.extrusion)) as description
+    from (select extrusion, coalesce(finish, '') as finish, bar_length_mm as len, count(*)::int as n from saw_bars where job_id = p_job group by 1, 2, 3) o
+    full join (select b->>'extrusion' as extrusion, coalesce(b->>'finish', '') as finish, (b->>'bar_length_mm')::int as len, count(*)::int as n
+               from jsonb_array_elements(m.bars) b group by 1, 2, 3) n
+      on n.extrusion = o.extrusion and n.finish = o.finish and n.len = o.len
+    where coalesce(o.n, 0) <> coalesce(n.n, 0)) q;
+
+  -- swap the bars over
+  delete from saw_bars where job_id = p_job;
+  insert into saw_bars (job_id, sort_order, extrusion, description, finish, bar_length_mm, bar_no, waste_mm, cuts, done_cuts, done, changed)
+  select p_job, (bb.bord - 1)::int, b->>'extrusion', b->>'description', b->>'finish', (b->>'bar_length_mm')::int, (b->>'bar_no')::int, (b->>'waste_mm')::int,
+         coalesce(b->'cuts', '[]'::jsonb), coalesce(f.dc, '[]'::jsonb), coalesce(f.alldone, false), coalesce(f.ch, '{}'::jsonb)
+  from jsonb_array_elements(m.bars) with ordinality as bb(b, bord)
+  left join (
+    select rw.bord,
+           jsonb_agg(rw.cidx order by rw.cidx) filter (where rw.run <= least(rw.oc, rw.nq)) as dc,
+           bool_and(rw.run <= least(rw.oc, rw.nq)) as alldone,
+           jsonb_object_agg(rw.cidx::text, ci.info) filter (where rw.nq > rw.oq and rw.run > rw.oq and ci.info is not null) as ch
+    from _sw_rows rw
+    left join (
+      select extrusion, item, nsize, nl, nr, nfinish, nfl,
+             jsonb_build_object(
+               'was', coalesce(jsonb_agg(distinct wsize) filter (where wsize is not null), '[]'::jsonb),
+               'cutn', count(*) filter (where wcut),
+               'ends', coalesce(bool_or(wsize is not null and (wl <> nl or wr <> nr)), false),
+               'colour', coalesce(bool_or(wsize is not null and wfinish <> nfinish), false)) as info
+      from _sw_pair where nsize is not null
+      group by extrusion, item, nsize, nl, nr, nfinish, nfl) ci
+      on ci.extrusion = rw.extrusion and ci.item = rw.item and ci.nsize = rw.size and ci.nl = rw.l and ci.nr = rw.r and ci.nfinish = rw.finish and ci.nfl = rw.fl
+    group by rw.bord) f on f.bord = (bb.bord - 1)::int;
+
+  -- and the pick lines, keeping what has been counted
+  create temp table _sw_pl on commit drop as select * from saw_pick_lines where job_id = p_job;
+  delete from saw_pick_lines where job_id = p_job;
+  insert into saw_pick_lines (job_id, sort_order, extrusion, description, finish, bar_length_mm, qty_needed,
+                              qty_in_stock, checked_by, checked_at, order_qty, office_done, office_by, office_at)
+  select p_job, (row_number() over (order by g.first_ord, g.len))::int - 1, g.extrusion, g.description, g.finish, g.len, g.n,
+         least(o.qty_in_stock, g.n),
+         case when o.qty_in_stock is not null then o.checked_by end, case when o.qty_in_stock is not null then o.checked_at end,
+         case when o.qty_needed = g.n then o.order_qty end, coalesce(o.qty_needed = g.n and o.office_done, false),
+         case when o.qty_needed = g.n then o.office_by end, case when o.qty_needed = g.n then o.office_at end
+  from (
+    select b->>'extrusion' as extrusion, max(b->>'description') as description, coalesce(b->>'finish', '') as finish, (b->>'bar_length_mm')::int as len, count(*)::int as n,
+           min(min(ord)) over (partition by b->>'extrusion') as first_ord
+    from jsonb_array_elements(m.bars) with ordinality as t(b, ord)
+    group by b->>'extrusion', coalesce(b->>'finish', ''), (b->>'bar_length_mm')::int) g
+  left join lateral (select * from _sw_pl p where p.extrusion = g.extrusion and coalesce(p.finish, '') = g.finish and p.bar_length_mm = g.len order by p.id limit 1) o on true;
+
+  v_entry := jsonb_build_object('at', now(), 'from_vers', j.quote_version, 'to_vers', m.quote_vers::text, 'changes', v_changes, 'bars', v_bars);
+  update saw_jobs set quote_version = m.quote_vers::text, vq_synced_at = m.synced_at, updated_at = now(),
+         title = coalesce(nullif(m.quote_title, ''), title),
+         item_info = coalesce((select jsonb_object_agg(j.quote_num || '/' || (i->>'pos'), i->>'descr') from jsonb_array_elements(m.items) i where coalesce(i->>'descr', '') <> ''), item_info),
+         change_log = coalesce(change_log, '[]'::jsonb) || jsonb_build_array(v_entry)
+  where id = p_job;
+  return v_entry;
+end $fn$;
+revoke all on function public.saw_sync_job_from_vquote(bigint) from public, anon, authenticated;
+
+-- the job lists show a flag while a change has not been cleared
+create or replace view public.saw_job_summary with (security_invoker = true) as
+ SELECT id, quote_num, quote_version, job_number, title, customer, status, pick_pdf, cut_pdf, pick_report_at, cut_report_at,
+    pick_sent_at, pick_sent_by, pick_note, ordered_at, ordered_by, created_at, created_by_name, updated_at, held_items, source,
+    item_info, vq_synced_at, pin_pick, pin_cut,
+    (( SELECT count(*) FROM saw_bars b WHERE b.job_id = j.id))::integer AS bars_total,
+    (( SELECT count(*) FROM saw_bars b WHERE b.job_id = j.id AND b.done))::integer AS bars_done,
+    (( SELECT count(*) FROM saw_bars b WHERE b.job_id = j.id AND NOT b.done AND b.done_cuts <> '[]'::jsonb))::integer AS bars_started,
+    (( SELECT count(*) FROM saw_pick_lines p WHERE p.job_id = j.id))::integer AS pick_total,
+    (( SELECT count(*) FROM saw_pick_lines p WHERE p.job_id = j.id AND p.qty_in_stock IS NOT NULL))::integer AS pick_counted,
+    (( SELECT COALESCE(sum(GREATEST(p.qty_needed - p.qty_in_stock, 0)), 0::bigint) FROM saw_pick_lines p WHERE p.job_id = j.id AND p.qty_in_stock IS NOT NULL))::integer AS bars_short,
+    change_log,
+    (( SELECT count(*) FROM jsonb_array_elements(j.change_log) e WHERE e->>'ack_at' IS NULL))::integer AS changes_open
+   FROM saw_jobs j;
+
+-- Whenever the office PC copies a changed cutting plan from vQuote, bring any Saw Bench job
+-- for that quote up to date. A problem here must never stop the copy itself.
+create or replace function public.saw_cutplan_changed() returns trigger
+language plpgsql security definer set search_path to 'public' as $fn$
+declare r record;
+begin
+  if coalesce(new.bar_count, 0) = 0 then return new; end if;
+  if tg_op = 'UPDATE' and new.bars is not distinct from old.bars and new.quote_vers is not distinct from old.quote_vers then return new; end if;
+  for r in select id from saw_jobs where quote_num = new.quote_num::text and status = 'Active' and source = 'vquote' loop
+    begin
+      perform saw_sync_job_from_vquote(r.id);
+    exception when others then
+      raise warning 'saw_sync_job_from_vquote(%) failed: %', r.id, sqlerrm;
+    end;
+  end loop;
+  return new;
+end $fn$;
+revoke all on function public.saw_cutplan_changed() from public, anon, authenticated;
+drop trigger if exists saw_cutplan_changed on public.vquote_cutplans;
+create trigger saw_cutplan_changed after insert or update on public.vquote_cutplans
+  for each row execute function public.saw_cutplan_changed();
+-- vquote-cutplan-sync.ps1 on the office PC now also re-reads every quote with a live Saw Bench job on each run.
