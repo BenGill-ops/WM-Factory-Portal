@@ -298,6 +298,22 @@ button.it:active{background:var(--sunk)}
 .ctk.on{background:var(--green);color:#fff}
 .ctk.on svg{opacity:1}
 .cuts tr.cdone td{background:var(--green-soft)}
+.cuts tr.chg td{box-shadow:inset 0 3px 0 var(--amber),inset 0 -3px 0 var(--amber)}
+.cuts tr.chg td:first-child{box-shadow:inset 6px 0 0 var(--amber),inset 0 3px 0 var(--amber),inset 0 -3px 0 var(--amber)}
+.chgn{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px;font-size:.8rem}
+.cuts tr.cdone .chgn{opacity:1}
+.chgbox{background:var(--red-soft);border:2px solid var(--red);border-radius:12px;padding:14px 16px;margin-bottom:10px;color:var(--fg)}
+.chgh{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}
+.chgh b{font-size:1.2rem;color:var(--red)}
+.chgh span{font-size:.85rem;color:var(--muted);font-weight:600}
+.chgbox p{margin:6px 0 0}
+.chgbox ul{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:5px}
+.chgbox li{background:#fff;border-radius:8px;padding:7px 10px;line-height:1.5}
+.chgbox li.wascut{border-left:6px solid var(--red)}
+.chgbox s{color:var(--muted)}
+.chgact{margin-bottom:14px;align-items:center}
+.chghint{font-size:.85rem;color:var(--muted);font-weight:600}
+.bc.flash{outline:4px solid var(--amber);outline-offset:2px}
 .cuts tr.cdone .sz,.cuts tr.cdone .ang,.cuts tr.cdone .qty,.cuts tr.cdone .itm{opacity:.45}
 .strip i.dn{background:var(--green);color:#fff}
 .strip i.h{background:repeating-linear-gradient(90deg,var(--amber-soft) 0 5px,#f3cfa3 5px 10px);color:var(--amber)}
@@ -626,7 +642,9 @@ async function openJob(id,quiet){
     if(S.view!=='job'||!S.job||S.job.id!==id)return;
     if(quiet&&(Object.keys(pending).length||Date.now()-lastTouch<8000))return;
     const same=quiet&&JSON.stringify([j&&j[0],pick,bars])===JSON.stringify([S.job,S.pick,S.bars]);
+    const grew=quiet&&j&&j[0]&&((j[0].change_log||[]).length>((S.job&&S.job.change_log)||[]).length);
     if(j&&j[0])S.job=j[0];S.pick=pick;S.bars=bars;S.loading=false;S.err='';
+    if(grew)toast('Sizes changed in vQuote. This sheet has been updated. Check the red box at the top.',true);
     if(!quiet){S.vq=null;if(isSup()&&S.job.quote_num&&/^\d+$/.test(S.job.quote_num))rest('vquote_cutplans?quote_num=eq.'+S.job.quote_num+'&select=quote_num,quote_vers,bar_count,synced_at').then(r=>{if(r&&r[0]&&S.job&&String(S.job.quote_num)===String(r[0].quote_num)){S.vq=r[0];if(vqNewer())render(true)}}).catch(()=>{})}
     if(!quiet)S.tab=S.section==='cut'?'cut':(isSup()&&pick.length&&S.job.pick_sent_at?'order':'pick');
     if(!same)render(true);
@@ -804,6 +822,7 @@ function rowCard(sec,r){
   if(j&&j.status==='Done')tags+='<span class="tag">Finished</span> ';
   if(!b&&j&&j.status!=='Done')tags+='<span class="tag">Added by hand</span> ';
   if(b&&b.due_date)tags+='<span class="tag">Due '+esc(shortDate(b.due_date))+'</span> ';
+  if(j&&j.changes_open>0&&j.status!=='Done')tags+='<span class="tag red">Sizes changed in vQuote</span> ';
   if(!j&&b&&!(b.vq_bars>0))tags+='<span class="tag amber">Sheets not copied from vQuote yet</span> ';
   if(sec==='pick'){
     if(j&&j.pick_sent_at)tags+='<span class="tag">Sent to the office</span> '+(j.bars_short>0?(j.ordered_at?'<span class="tag green">'+plural(j.bars_short,'bar')+' ordered</span> ':'<span class="tag amber">'+plural(j.bars_short,'bar')+' to order</span> '):'<span class="tag green">All in stock</span> ');
@@ -861,7 +880,7 @@ function jobHTML(){
     const mf=mainFinish();
     const list=pickSorted().filter(l=>S.filter==='all'||(S.filter==='todo'&&l.qty_in_stock==null)||(S.filter==='short'&&shortOf(l)>0));
     const hi=[...heldSet()].sort((a,b)=>itemNo(a)-itemNo(b));
-    h+='<div class="main"><div class="pad">'+vqNote()+(hi.length?'<div class="note">'+hi.map(itemLabel).join(', ')+(hi.length>1?' are':' is')+' on hold on the cut sheet. This pick sheet still counts the bars for '+(hi.length>1?'them':'it')+'.</div>':'')+
+    h+='<div class="main"><div class="pad">'+vqNote()+changeNote()+(hi.length?'<div class="note">'+hi.map(itemLabel).join(', ')+(hi.length>1?' are':' is')+' on hold on the cut sheet. This pick sheet still counts the bars for '+(hi.length>1?'them':'it')+'.</div>':'')+
       '<div class="bar2">'+[['all','All '+S.pick.length],['todo','Still to count'],['short','Short']].map(c=>'<button class="chip'+(S.filter===c[0]?' on':'')+'" data-act="filter" data-v="'+c[0]+'">'+c[1]+'</button>').join('')+
       (S.bars.length?'<span style="flex:1"></span><button class="chip'+(showCuts()?' on':'')+'" data-act="pkcuts" aria-pressed="'+showCuts()+'">'+(showCuts()?'Hide cut lengths':'Show cut lengths')+'</button>':'')+'</div>'+
       (list.length?'<div class="pick">'+list.map(l=>pickRow(l,mf)).join('')+'</div>':'<div class="empty">'+(S.filter==='todo'?'<b>Every line is counted</b>Tap Send to office below.':'Nothing short.')+'</div>')+
@@ -871,7 +890,7 @@ function jobHTML(){
   if(!S.bars.length)return h+'<div class="main"><div class="empty"><b>No cutting plan loaded for this job</b>The office adds it by dropping the Optimised Cutting Plan PDF on the Saw Bench page.</div></div>';
   const open=g=>g.bars.some(b=>isOpenBar(b));
   if(!S.grp||!gs.find(g=>g.key===S.grp))S.grp=(gs.find(open)||gs[0]).key;
-  h+='<div class="main cutwrap">'+(vqNote()?'<div style="padding:12px 16px 0">'+vqNote()+'</div>':'')+itemsHTML()+'<div class="cut"><nav class="rail'+(hasPics()?'':' nopic')+'" aria-label="Extrusions">'+gs.map(railBtn).join('')+'</nav><div class="bars" id="bars">'+barsHTML(gs)+'</div></div></div>';
+  h+='<div class="main cutwrap">'+(vqNote()||changeNote()?'<div style="padding:12px 16px 0">'+vqNote()+changeNote()+'</div>':'')+itemsHTML()+'<div class="cut"><nav class="rail'+(hasPics()?'':' nopic')+'" aria-label="Extrusions">'+gs.map(railBtn).join('')+'</nav><div class="bars" id="bars">'+barsHTML(gs)+'</div></div></div>';
   return h;
 }
 function pickRow(l,mf){
@@ -1014,6 +1033,7 @@ function barCard(b,g,nextBar){
   }
   const shown=bs.st==='done';
   let tags=over?'<span class="tag red">Cuts add up to '+mm(used)+' mm, longer than the bar. Check with the office.</span>':(b.waste_mm!=null?'<span class="tag num">'+mm(b.waste_mm)+' mm left over</span>':'');
+  if(Object.keys(b.changed||{}).some(i=>!bs.dn.has(+i)))tags+='<span class="tag red">Size changed</span>';
   if(bs.st==='part')tags+='<span class="tag green">'+bs.dn.size+' of '+(bs.dn.size+bs.open.length)+' cuts done</span>';
   if(bs.heldIdx.length)tags+='<span class="tag amber">'+plural(bs.heldIdx.reduce((a,i)=>a+b.cuts[i].qty,0),'piece')+' on hold. Don’t cut '+(bs.heldIdx.length>1?'them':'it')+' yet.</span>';
   return '<section class="bc'+(shown?' done':'')+(nextBar&&nextBar.id===b.id?' next':'')+'" id="b'+b.id+'"><div class="bh"><span class="bn num">Bar '+b.bar_no+'</span><span class="bl num">'+mm(b.bar_length_mm)+' mm bar</span>'+tags+
@@ -1021,10 +1041,60 @@ function barCard(b,g,nextBar){
     '<button class="tick'+(shown?' on':'')+'" data-act="tick" data-id="'+b.id+'" aria-pressed="'+shown+'">'+ICON.tick+(shown?'Bar cut':'Whole bar cut')+'</button></div>'+strip+
     '<table class="cuts"><tr><th>Left end</th><th>Length</th><th>Right end</th><th>Qty</th><th>For</th><th>Cut</th></tr>'+
     b.cuts.map((c,i)=>{
-      const cutDone=bs.dn.has(i),hold=!cutDone&&H.has(c.item);
-      return '<tr class="'+(c.qty>1?'many':'')+(hold?' hold':'')+(cutDone?' cdone':'')+'"><td class="ang num'+(c.l?'':' sq')+'">'+(c.l?esc(c.l):'square')+'</td><td class="sz num">'+mm(c.size)+' <small>mm</small>'+(c.full?'<div class="part">one part of a '+mm(c.full)+' mm length</div>':'')+'</td>'+
+      const cutDone=bs.dn.has(i),hold=!cutDone&&H.has(c.item),ch=(b.changed||{})[i];
+      return '<tr class="'+(c.qty>1?'many':'')+(hold?' hold':'')+(cutDone?' cdone':'')+(ch?' chg':'')+'"><td class="ang num'+(c.l?'':' sq')+'">'+(c.l?esc(c.l):'square')+'</td><td class="sz num">'+mm(c.size)+' <small>mm</small>'+(c.full?'<div class="part">one part of a '+mm(c.full)+' mm length</div>':'')+(ch?chgHTML(ch,c):'')+'</td>'+
       '<td class="ang num'+(c.r?'':' sq')+'">'+(c.r?esc(c.r):'square')+'</td><td class="qty num">× '+c.qty+'</td><td class="itm num">'+esc(itemLabel(c.item))+(itemCode(c.item)?' <span class="wcode">'+esc(itemCode(c.item))+'</span>':'')+'</td>'+
       '<td class="ct">'+(hold?'<span class="tag amber">On hold</span>':'<button class="ctk'+(cutDone?' on':'')+'" data-act="cutrow" data-id="'+b.id+'" data-v="'+i+'" aria-pressed="'+cutDone+'" aria-label="'+mm(c.size)+' mm '+(cutDone?'cut':'not cut yet')+'">'+ICON.tick+'</button>')+'</td></tr>'}).join('')+'</table></section>';
+}
+// ── late size changes ────────────────────────────────────────────────────────
+// When vQuote's cutting plan for this job changes, the database swaps the cut sheet to the new
+// plan (function saw_sync_job_from_vquote), keeps the ticks for pieces that did not change, marks
+// each changed cut (bar.changed) and writes what changed to job.change_log. The page shows it.
+function chgHTML(ch,c){
+  const all=ch.was||[],was=all.filter(x=>x!==c.size);
+  const t=was.length?'Size changed. Was '+was.map(mm).join(' / ')+' mm':all.length?(ch.colour?'Colour changed':'End cuts changed'):'New piece';
+  return '<div class="chgn"><span class="tag amber">'+t+'</span>'+(ch.cutn>0?'<span class="tag red">'+(ch.cutn>1?ch.cutn+' already cut':'Already cut')+' at the old size. Recut or reorder.</span>':'')+'</div>';
+}
+const openChanges=()=>((S.job&&S.job.change_log)||[]).filter(e=>!e.ack_at);
+const firstChangedBar=()=>S.bars.find(b=>{const dn=new Set(b.done_cuts||[]);return Object.keys(b.changed||{}).some(i=>!dn.has(+i))});
+function changeLine(c){
+  const ends=x=>(x?' ('+x+')':'');
+  let t='<b>'+esc(itemLabel(c.item))+'</b> · <span class="num">'+esc(c.extrusion)+'</span> '+esc(c.description||'')+': ';
+  if(c.was!=null&&c.now!=null){
+    if(c.was!==c.now)t+='<span class="num"><s>'+mm(c.was)+'</s> → <b>'+mm(c.now)+'</b> mm</span>';
+    else if((c.was_finish||'')!==(c.now_finish||''))t+='<span class="num">'+mm(c.now)+' mm</span>, colour now '+esc(c.now_finish||'');
+    else t+='<span class="num">'+mm(c.now)+' mm</span>, end cuts now '+esc((c.now_l||'square')+' / '+(c.now_r||'square'));
+  }else if(c.now!=null)t+='new piece <b class="num">'+mm(c.now)+' mm</b>';
+  else t+='<span class="num"><s>'+mm(c.was)+' mm</s></span> no longer needed';
+  if(c.qty>1)t+=' <span class="num">× '+c.qty+'</span>';
+  if(c.cut>0)t+=' <span class="tag red">'+(c.cut>1?c.cut+' already cut':'Already cut')+' at '+mm(c.was)+'. Recut or reorder.</span>';
+  return '<li'+(c.cut>0?' class="wascut"':'')+'>'+t+'</li>';
+}
+function changeNote(){
+  const open=openChanges();if(!open.length)return'';
+  return open.slice().reverse().map(e=>{
+    const ch=e.changes||[],bars=e.bars||[],cut=ch.reduce((a,c)=>a+(c.cut||0),0),n=ch.reduce((a,c)=>a+(c.qty||1),0);
+    const more=ch.length>14?ch.length-14:0;
+    return '<div class="chgbox" role="alert"><div class="chgh"><b>Sizes changed in vQuote</b><span>'+esc(when(e.at))+(e.from_vers!==e.to_vers?', version '+esc(e.from_vers||'?')+' → '+esc(e.to_vers||'?'):'')+'</span></div>'+
+      '<p>This cut sheet has been updated to the new sizes. '+plural(n,'piece')+' changed'+(cut?', <b>'+cut+' already cut at the old size</b>':', none of them cut yet')+'.</p>'+
+      '<ul>'+ch.slice(0,14).map(changeLine).join('')+(more?'<li>and '+more+' more, marked on the bars below</li>':'')+'</ul>'+
+      (bars.length?'<p class="chgbars"><b>Bars needed:</b> '+bars.map(b=>'<span class="num">'+esc(b.extrusion)+' '+mm(b.len)+' mm: '+b.was+' → '+b.now+'</span>').join(', ')+'</p>':'')+
+      '</div>'}).join('')+
+    '<div class="rowx chgact">'+(S.tab==='cut'&&firstChangedBar()?'<button class="btn" data-act="gochg">Show the first changed cut</button>':'')+
+      (isSup()?'<button class="btn pri" data-act="chgack">Mark as dealt with</button>':'<span class="chghint">A supervisor clears this once it is sorted.</span>')+'</div>';
+}
+async function ackChanges(){
+  const j=S.job;if(!j||!isSup())return;
+  const r=await ask('Mark the size change as dealt with?','Do this once any recuts or reorders are sorted. The changed cuts stay marked on the bars.','Yes, dealt with');
+  if(!r.ok)return;
+  const now=new Date().toISOString(),log=(j.change_log||[]).map(e=>e.ack_at?e:Object.assign({},e,{ack_at:now,ack_by:me().name||''}));
+  try{await rest('saw_jobs?id=eq.'+j.id,Object.assign({method:'PATCH',body:JSON.stringify({change_log:log})},QUIET));j.change_log=log;render(true)}
+  catch(e){toast(failMsg(e),true)}
+}
+function goChanged(){
+  const b=firstChangedBar();if(!b)return;
+  if(!fullList()){S.grp=b.extrusion+'|'+(b.description||'');render(true)}
+  const el=$('#b'+b.id),box=$('#bars');if(el&&box){box.scrollTop=Math.max(0,el.offsetTop-10);el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),2400)}
 }
 // The item summary across the top of the cut sheet. Any signed-in staff member taps an item
 // to take it off the cut sheet (on hold, after a confirm) or put it back.
@@ -1364,6 +1434,8 @@ document.addEventListener('click',function(ev){
   }
   else if(a==='fulltoggle'){try{localStorage.setItem('wm_saw_full',fullList()?'0':'1')}catch(e){}render(true);const on=$('.g.on');if(fullList()&&on)on.click()}
   else if(a==='tick')tickBar(id);
+  else if(a==='chgack')ackChanges();
+  else if(a==='gochg')goChanged();
   else if(a==='cutrow')tickCut(id,+v);
   else if(a==='hold')toggleHold(v);
   else if(a==='vqload')vqFind(v);
