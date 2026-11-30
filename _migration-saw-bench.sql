@@ -236,3 +236,25 @@ alter table public.saw_bars add column if not exists done_cuts jsonb not null de
 -- those three headings too. Jobs added by hand (pin_pick) are listed regardless.
 -- Production weeks (27/11/2026): no database change; the page groups both lists by the Monday
 -- of the week of production_jobs.due_date.
+
+-- Refresh button (30/11/2026): staff ask the office PC to copy ESP and vQuote now instead of
+-- waiting for the 15-minute run. esp-refresh-watch.ps1 on the office PC (task "WM Saw Bench
+-- Refresh Watch") looks for open rows every 10 seconds, starts the normal sync task, then
+-- fills in started_at / done_at / result. It also starts a copy when a quote is asked for.
+create table if not exists public.sync_requests (
+  id bigint generated always as identity primary key,
+  requested_by text not null default '',
+  requested_at timestamptz not null default now(),
+  started_at timestamptz,
+  done_at timestamptz,
+  result text
+);
+create index if not exists sync_requests_open on public.sync_requests (id) where done_at is null;
+alter table public.sync_requests enable row level security;
+drop policy if exists "staff ask for a sync" on public.sync_requests;
+create policy "staff ask for a sync" on public.sync_requests for insert to authenticated
+  with check (is_staff() and started_at is null and done_at is null and result is null);
+drop policy if exists "staff read sync requests" on public.sync_requests;
+create policy "staff read sync requests" on public.sync_requests for select to authenticated using (is_staff());
+revoke all on public.sync_requests from anon;
+grant select, insert on public.sync_requests to authenticated;

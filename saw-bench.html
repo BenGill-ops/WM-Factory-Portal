@@ -39,6 +39,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .tbtn{min-height:var(--tap);min-width:var(--tap);padding:0 16px;border-radius:10px;background:rgba(255,255,255,.1);color:#fff;font-weight:600;font-size:.9rem;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
 .tbtn:active{background:rgba(255,255,255,.22)}
 .tbtn svg{width:22px;height:22px;flex:none}
+.tbtn.busy svg{animation:spin 1.1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.tbtn.busy svg{animation:none;opacity:.5}}
+#syncnote:empty{display:none}
 .tabs{display:flex;background:rgba(255,255,255,.1);border-radius:12px;padding:4px;gap:4px}
 .tab{min-height:48px;padding:0 22px;border-radius:9px;color:rgba(255,255,255,.75);font-weight:700;font-size:1rem;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
 .tab small{font-size:.68rem;font-weight:500;opacity:.8}
@@ -502,7 +506,7 @@ function ask(title,body,okLabel,extraHTML){
 }
 
 // ── state ────────────────────────────────────────────────────────────────────
-const S={section:(function(){try{const v=localStorage.getItem('wm_saw_section');return v==='pick'||v==='cut'?v:null}catch(e){return null}})(),board:[],adding:false,shapes:{},vq:null,waits:[],view:'jobs',jobs:[],showDone:false,job:null,pick:[],bars:[],tab:'pick',filter:'all',grp:null,imp:null,err:'',loading:true,busy:false};
+const S={sync:null,section:(function(){try{const v=localStorage.getItem('wm_saw_section');return v==='pick'||v==='cut'?v:null}catch(e){return null}})(),board:[],adding:false,shapes:{},vq:null,waits:[],view:'jobs',jobs:[],showDone:false,job:null,pick:[],bars:[],tab:'pick',filter:'all',grp:null,imp:null,err:'',loading:true,busy:false};
 const fullList=()=>{try{return localStorage.getItem('wm_saw_full')!=='0'}catch(e){return true}};
 const pending={};   // line id -> timer, so quick taps on − / + save once
 let lastTouch=0;
@@ -517,6 +521,56 @@ async function loadJobs(quiet){
   await checkWaits();
   S.loading=false;if(S.view==='jobs')render();
 }
+// ── Refresh: ask the office PC to copy ESP and vQuote now ────────────────────
+// ESP and vQuote live on the office network, so the page can't read them itself. The office PC
+// copies them to the portal every 15 minutes. Refresh re-reads the portal straight away and also
+// leaves a note (table sync_requests) that the office PC answers within seconds by running that
+// same copy now. The page watches the note and re-reads the lists when the copy has finished.
+let syncT=null;
+const syncBusy=()=>!!(S.sync&&(S.sync.state==='ask'||S.sync.state==='run'));
+const clock=d=>{try{return new Date(d).toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'})}catch(e){return''}};
+function syncHTML(){
+  const s=S.sync;if(!s)return'';
+  const t=s.state==='ask'?'Asking the office PC for the latest from ESP and vQuote…'
+    :s.state==='run'?'The office PC is copying ESP and vQuote now. This takes about a minute.'
+    :s.state==='done'?'Up to date with ESP and vQuote as of '+clock(s.done)+'.'
+    :s.state==='late'?'The office PC has not answered. The lists still update on their own every 15 minutes.'
+    :s.msg||'The refresh did not work.';
+  return '<div class="note'+(s.state==='done'?' ok':s.state==='fail'?' red':'')+'" role="status">'+esc(t)+'</div>';
+}
+function syncPaint(){const n=$('#syncnote');if(n)n.innerHTML=syncHTML();const b=$('#syncbtn');if(b)b.classList.toggle('busy',syncBusy())}
+function syncEnd(o,clearAfter){clearTimeout(syncT);S.sync=o;syncPaint();if(clearAfter)syncT=setTimeout(function(){S.sync=null;syncPaint()},clearAfter)}
+async function refreshNow(){
+  loadJobs();
+  if(syncBusy())return;
+  clearTimeout(syncT);S.sync={state:'ask',at:Date.now()};syncPaint();
+  try{
+    // someone else may have just asked: ride along with theirs rather than asking twice
+    const open=await rest('sync_requests?done_at=is.null&requested_at=gte.'+encodeURIComponent(new Date(Date.now()-5*60000).toISOString())+'&order=id.desc&limit=1');
+    let row=open&&open[0];
+    if(!row){const made=await rest('sync_requests',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({requested_by:me().name||''})});row=made&&made[0]}
+    if(!row||!S.sync||S.sync.state!=='ask')return;
+    S.sync.id=row.id;if(row.started_at)S.sync.state='run';syncPaint();
+    syncT=setTimeout(syncPoll,4000);
+  }catch(e){syncEnd({state:'fail',msg:e.status===401||e.status===403?'Sign in again to refresh from ESP.':'Could not ask the office PC for a refresh. Check the Wi-Fi.'})}
+}
+async function syncPoll(){
+  const s=S.sync;if(!s||!s.id||!syncBusy())return;
+  try{
+    const r=await rest('sync_requests?id=eq.'+s.id),row=r&&r[0];
+    if(row&&row.done_at){
+      const ok=!row.result||row.result==='ok';
+      syncEnd(ok?{state:'done',done:row.done_at}:{state:'fail',msg:'The office PC answered, but: '+row.result},ok?30000:0);
+      if(S.view==='jobs'&&!S.imp&&!S.adding)loadJobs(true);else if(S.view==='job'&&S.job)openJob(S.job.id,true);
+      return;
+    }
+    if(row&&row.started_at&&s.state!=='run'){s.state='run';syncPaint()}
+  }catch(e){}
+  const age=Date.now()-s.at;
+  if((s.state==='ask'&&age>150000)||age>10*60000)return syncEnd({state:'late'});
+  syncT=setTimeout(syncPoll,4000);
+}
+
 // ── the two lists ────────────────────────────────────────────────────────────
 // Pick  = ESP jobs in Pre-production whose "Metal Order" heading isn't finished yet.
 // Cut   = ESP jobs in Production whose "Cut" heading isn't finished yet.
@@ -548,7 +602,7 @@ async function openRow(jobId,quote,jobNumber){
     const id=await rest('rpc/saw_open_from_vquote',{method:'POST',body:JSON.stringify({p_quote:+quote,p_job_number:jobNumber||null})});
     S.busy=false;
     if(id){await loadJobs(true);return openJob(+id)}
-    toast('The cutting plan for quote '+quote+' isn’t in the portal yet. The office PC has been asked to fetch it from vQuote. Try again in about 15 minutes.');
+    toast('The cutting plan for quote '+quote+' isn’t in the portal yet. The office PC has been asked to fetch it from vQuote. It usually arrives in a minute or two. Then tap the job again.');
   }catch(e){S.busy=false;toast(e.status===401||e.status===403?'Sign in again to open this job.':'Could not open the job. Check the Wi-Fi.',true)}
 }
 async function openJob(id,quiet){
@@ -678,10 +732,11 @@ function jobsHTML(){
   const sec=S.section;
   let h='<div class="top">'+(sec?'<button class="tbtn" data-act="home" aria-label="Back to Pick and Cut">'+ICON.back+'</button>':'')+
     '<div class="grow"><h1>'+(sec?SEC[sec].name+' sheets':'Saw Bench')+'</h1><div class="sub">'+(sec?SEC[sec].stage+' jobs':esc(me().name||''))+'</div></div>'+
-    '<button class="tbtn" data-act="reload" aria-label="Refresh">'+ICON.refresh+'</button>'+
+    '<button class="tbtn'+(syncBusy()?' busy':'')+'" data-act="reload" id="syncbtn">'+ICON.refresh+'<span>Refresh</span></button>'+
     (inFrame?'<a class="tbtn" href="saw-bench.html" target="_blank" rel="noopener" style="text-decoration:none">Full screen</a>':'<button class="tbtn" data-act="signout">Sign out</button>')+'</div>';
   h+='<div class="main"><div class="pad">';
   if(S.err)h+='<div class="note red">'+esc(S.err)+'</div>';
+  h+='<div id="syncnote">'+syncHTML()+'</div>';
   if(!sec){
     const tile=k=>{const rows=sectionRows(k).filter(r=>!(r.job&&r.job.status==='Done')),n=k==='pick'?rows.filter(r=>!rowWaiting(r)).length:rows.length,w=k==='pick'?rows.length-n:0;
       return '<button class="tile t'+k+'" data-act="section" data-v="'+k+'"><span class="tstage">'+SEC[k].stage+'</span><span class="tname">'+SEC[k].name+'</span><span class="tblurb">'+SEC[k].blurb+'</span>'+
@@ -1163,7 +1218,8 @@ async function commitImport(){
 }
 
 // ── loading straight from vQuote ─────────────────────────────────────────────
-// The office PC copies saved cutting plans from vQuote to the portal every 15 minutes
+// The office PC copies saved cutting plans from vQuote to the portal every 15 minutes, and
+// straight away when one is asked for (esp-refresh-watch.ps1 on the office PC listens for that).
 // (table vquote_cutplans). A quote that isn't there yet is asked for (vquote_cutplan_requests)
 // and the next copy brings it over.
 const readWaits=()=>{try{return JSON.parse(localStorage.getItem('wm_saw_wait')||'[]')}catch(e){return[]}};
@@ -1183,7 +1239,7 @@ async function checkWaits(){
 }
 function waitsHTML(){
   if(!S.waits.length)return'';
-  return '<div class="waits">'+S.waits.map(w=>'<div class="wrow"><b class="num">'+esc(w.num)+'</b><span>'+(w.state==='ready'?esc(w.title||'')+' has arrived from vQuote.':w.state==='none'?esc(w.msg)+'.':'Asked the office PC '+when(w.at)+'. It arrives within 15 minutes.')+'</span><span style="flex:1"></span>'+
+  return '<div class="waits">'+S.waits.map(w=>'<div class="wrow"><b class="num">'+esc(w.num)+'</b><span>'+(w.state==='ready'?esc(w.title||'')+' has arrived from vQuote.':w.state==='none'?esc(w.msg)+'.':'Asked the office PC '+when(w.at)+'. It usually arrives in a minute or two.')+'</span><span style="flex:1"></span>'+
     (w.state==='ready'?'<button class="btn sm pri" type="button" data-act="vqload" data-v="'+esc(w.num)+'">Load</button>':'')+'<button class="btn sm" type="button" data-act="vqdrop" data-v="'+esc(w.num)+'">'+(w.state==='wait'?'Stop waiting':'Clear')+'</button></div>').join('')+'</div>';
 }
 function pickFromBars(bars){
@@ -1242,7 +1298,7 @@ document.addEventListener('click',function(ev){
   lastTouch=Date.now();
   const b=ev.target.closest('[data-act]');if(!b||b.closest('.ov'))return;
   const a=b.dataset.act,v=b.dataset.v,id=+b.dataset.id;
-  if(a==='reload')loadJobs();
+  if(a==='reload')refreshNow();
   else if(a==='signout'){const s=readSess();if(s)fetch(SB+'/auth/v1/logout',{method:'POST',headers:{apikey:ANON,Authorization:'Bearer '+s.access_token}}).catch(()=>{});localStorage.removeItem('wm_session');localStorage.removeItem('wm_user');S.view='jobs';S.jobs=[];render()}
   else if(a==='showdone'){S.showDone=v==='1';loadJobs()}
   else if(a==='openrow')openRow(id||0,b.dataset.q,b.dataset.jn);
