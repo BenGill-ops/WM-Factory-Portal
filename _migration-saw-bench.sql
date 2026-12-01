@@ -484,3 +484,43 @@ create or replace view public.saw_esp_supply with (security_invoker = true) as
   from public.esp_supply_lines s join public.production_jobs p on p.esp_oid = s.esp_oid;
 revoke all on public.saw_esp_supply from anon;
 grant select on public.saw_esp_supply to authenticated;
+
+-- Stock items / other suppliers (1/12/2026). Extrusions that are not part of the normal metal order.
+-- A rule's extrusion may end in % (FJ PP% = every pine size); '' in stocked_finishes = every finish.
+-- A new pick line for a stocked finish starts as "all in stock" (trigger); the sawyer lowers it if short.
+create table if not exists public.saw_stock_items (
+  extrusion text primary key,
+  label text,
+  other_supplier boolean not null default true,
+  stocked_finishes text[] not null default '{}',
+  note text
+);
+alter table public.saw_stock_items enable row level security;
+drop policy if exists "staff read stock items" on public.saw_stock_items;
+create policy "staff read stock items" on public.saw_stock_items for select to authenticated using (is_staff());
+drop policy if exists "supervisors change stock items" on public.saw_stock_items;
+create policy "supervisors change stock items" on public.saw_stock_items for all to authenticated using (is_supervisor()) with check (is_supervisor());
+revoke all on public.saw_stock_items from anon;
+grant select, insert, update, delete on public.saw_stock_items to authenticated;
+insert into public.saw_stock_items (extrusion, label, other_supplier, stocked_finishes, note) values
+  ('72814', 'Flyscreen', true, array['Custom Black Matt', 'Pearl White Gloss'], 'Kept in stock in Custom Black Matt and Pearl White Gloss. Ordered from another supplier.'),
+  ('FJ PP%', 'FJ Primed Pine (all sizes)', true, array[''], 'Kept in stock in every size. Not part of the metal order.')
+on conflict (extrusion) do nothing;
+create or replace function public.saw_pick_line_stocked() returns trigger
+language plpgsql security definer set search_path to 'public' as $fn$
+begin
+  if new.qty_in_stock is null and exists (
+       select 1 from saw_stock_items s, unnest(s.stocked_finishes) f
+       where (s.extrusion = new.extrusion
+              or (right(s.extrusion, 1) = '%' and left(new.extrusion, length(s.extrusion) - 1) = left(s.extrusion, length(s.extrusion) - 1)))
+         and coalesce(new.finish, '') ilike f || '%') then
+    new.qty_in_stock := new.qty_needed;
+    new.checked_by := 'Stock item';
+    new.checked_at := now();
+  end if;
+  return new;
+end $fn$;
+revoke all on function public.saw_pick_line_stocked() from public, anon, authenticated;
+drop trigger if exists saw_pick_line_stocked on public.saw_pick_lines;
+create trigger saw_pick_line_stocked before insert on public.saw_pick_lines
+  for each row execute function public.saw_pick_line_stocked();
