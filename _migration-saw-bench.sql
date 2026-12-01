@@ -456,3 +456,31 @@ create trigger saw_cutplan_changed after insert or update on public.vquote_cutpl
 -- vquote-cutplan-sync.ps1 on the office PC now also re-reads every quote with a live Saw Bench job on each run.
 -- Send check (1/12/2026): no database change. "Send to office" refuses until every pick line has a
 -- count or None, and a re-send is marked as replacing the earlier list (saw-pick-notify v2 takes prev_sent_at).
+
+-- ESP's own extrusion list per job, copied back to the portal (1/12/2026, read only on ESP) so the
+-- Order tab can show what ESP has ticked in stock and put on an order next to the sawyer's count.
+-- Filled by esp-supply-sync.ps1 on the office PC (section 10 of esp-sync.ps1).
+create table if not exists public.esp_supply_lines (
+  esp_oid integer not null,
+  extrusion text not null,
+  bar_length_mm integer not null,
+  bars integer not null default 0,
+  in_stock integer not null default 0,
+  on_order integer not null default 0,
+  order_qty integer not null default 0,
+  order_sent_qty integer not null default 0,
+  do_not_order boolean not null default false,
+  synced_at timestamptz not null default now(),
+  primary key (esp_oid, extrusion, bar_length_mm)
+);
+alter table public.esp_supply_lines enable row level security;
+drop policy if exists "staff read esp supply lines" on public.esp_supply_lines;
+create policy "staff read esp supply lines" on public.esp_supply_lines for select to authenticated using (is_staff());
+revoke all on public.esp_supply_lines from anon;
+grant select on public.esp_supply_lines to authenticated;
+create or replace view public.saw_esp_supply with (security_invoker = true) as
+  select regexp_replace(coalesce(p.code, ''), '\s*\(.*$', '') as quote_code, p.esp_oid, p.job_number,
+         s.extrusion, s.bar_length_mm, s.bars, s.in_stock, s.on_order, s.order_qty, s.order_sent_qty, s.do_not_order, s.synced_at
+  from public.esp_supply_lines s join public.production_jobs p on p.esp_oid = s.esp_oid;
+revoke all on public.saw_esp_supply from anon;
+grant select on public.saw_esp_supply to authenticated;
