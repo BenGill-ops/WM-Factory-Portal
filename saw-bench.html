@@ -67,6 +67,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .tag.amber{background:var(--amber-soft);color:var(--amber)}
 .tag.green{background:var(--green-soft);color:var(--green-dark)}
 .tag.red{background:var(--red-soft);color:var(--red)}
+.tag.blue{background:#e3ecfa;color:#1d4f9c}
+.otable .stg{display:flex;gap:6px;margin-top:3px;font-size:.75rem}
 
 /* ── home: one tile per stage ── */
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;min-height:min(70vh,640px)}
@@ -547,7 +549,7 @@ function ask(title,body,okLabel,extraHTML){
 }
 
 // ── state ────────────────────────────────────────────────────────────────────
-const S={esp:null,sync:null,section:(function(){try{const v=localStorage.getItem('wm_saw_section');return v==='pick'||v==='cut'?v:null}catch(e){return null}})(),board:[],adding:false,shapes:{},vq:null,waits:[],view:'jobs',jobs:[],showDone:false,job:null,pick:[],bars:[],tab:'pick',filter:'all',grp:null,imp:null,err:'',loading:true,busy:false};
+const S={stock:null,esp:null,sync:null,section:(function(){try{const v=localStorage.getItem('wm_saw_section');return v==='pick'||v==='cut'?v:null}catch(e){return null}})(),board:[],adding:false,shapes:{},vq:null,waits:[],view:'jobs',jobs:[],showDone:false,job:null,pick:[],bars:[],tab:'pick',filter:'all',grp:null,imp:null,err:'',loading:true,busy:false};
 const fullList=()=>{try{return localStorage.getItem('wm_saw_full')!=='0'}catch(e){return true}};
 const pending={};   // line id -> timer, so quick taps on − / + save once
 let lastTouch=0;
@@ -625,7 +627,9 @@ function sectionRows(sec){
   S.board.forEach(b=>{
     const j=b.saw_job_id?byId[b.saw_job_id]:null;
     if(j&&used.has(j.id))return;
-    const due=sec==='pick'?(b.stage===2&&b.order_std>0&&!espDone(b.order_std,b.order_claimed)):(b.stage===3&&b.cut_std>0&&!espDone(b.cut_std,b.cut_claimed));
+    // Pick: until the "Metal Order" heading is claimed in ESP, or ESP's own extrusion list shows nothing
+    // left to order (every line in stock, on a sent order, or Do Not Order: saw_board.metal_sorted).
+    const due=sec==='pick'?(b.stage===2&&b.order_std>0&&!espDone(b.order_std,b.order_claimed)&&!b.metal_sorted):(b.stage===3&&b.cut_std>0&&!espDone(b.cut_std,b.cut_claimed));
     if(!due&&!(j&&(sec==='pick'?j.pin_pick:j.pin_cut)))return;
     if(j)used.add(j.id);
     rows.push({esp:b,job:j});
@@ -657,7 +661,7 @@ async function openJob(id,quiet){
     if(j&&j[0])S.job=j[0];S.pick=pick;S.bars=bars;S.loading=false;S.err='';
     if(grew)toast('Sizes changed in vQuote. This sheet has been updated. Check the red box at the top.',true);
     if(!quiet)S.esp=null;
-    loadEsp(id);
+    loadEsp(id);loadStock();
     if(!quiet){S.vq=null;if(isSup()&&S.job.quote_num&&/^\d+$/.test(S.job.quote_num))rest('vquote_cutplans?quote_num=eq.'+S.job.quote_num+'&select=quote_num,quote_vers,bar_count,synced_at').then(r=>{if(r&&r[0]&&S.job&&String(S.job.quote_num)===String(r[0].quote_num)){S.vq=r[0];if(vqNewer())render(true)}}).catch(()=>{})}
     if(!quiet)S.tab=S.section==='cut'?'cut':(isSup()&&pick.length&&S.job.pick_sent_at?'order':'pick');
     if(!same)render(true);
@@ -727,6 +731,17 @@ function itemStats(){
 const shortOf=l=>l.qty_in_stock==null?0:Math.max(0,l.qty_needed-l.qty_in_stock);
 // What the office will order for a line: its own figure if it has set one, else the shortfall.
 const orderOf=l=>l.order_qty!=null?l.order_qty:shortOf(l);
+// Extrusions that are not part of the normal metal order (table saw_stock_items): kept on the
+// shelf in some colours, and/or bought from another supplier. ESP's own "Do not order" counts too.
+// They stay on the sheets but are kept out of the main "bars to order" figure.
+// A rule's extrusion may end in % to cover every code that starts the same way (FJ PP% = all pine).
+function loadStock(){if(S.stock)return;S.stock=[];rest('saw_stock_items').then(r=>{S.stock=r||[];if(S.view==='job'&&!Object.keys(pending).length)render(true)}).catch(()=>{S.stock=null})}
+const stockRule=l=>(S.stock||[]).find(x=>x.extrusion===l.extrusion||(x.extrusion.slice(-1)==='%'&&String(l.extrusion||'').indexOf(x.extrusion.slice(0,-1))===0));
+const isStocked=l=>{const r=stockRule(l),f=(l.finish||'').toLowerCase();return !!(r&&(r.stocked_finishes||[]).some(x=>f.indexOf(String(x).toLowerCase())===0))};
+const isOther=l=>{const r=stockRule(l),e=typeof espFor==='function'?espFor(l):null;return !!((r&&r.other_supplier)||(e&&e.do_not_order))};
+const mainOrder=()=>S.pick.reduce((a,l)=>a+(isOther(l)?0:orderOf(l)),0);
+const otherOrder=()=>S.pick.reduce((a,l)=>a+(isOther(l)?orderOf(l):0),0);
+const stockTags=l=>(isStocked(l)?'<span class="tag green">Stock item</span>':'')+(isOther(l)?'<span class="tag blue">Not on the metal order</span>':'');
 // Same order as the vQuote Extrusion Bar Summary (and the ESP ordering list): extrusion, then bar length.
 function pickSorted(){
   const first={};S.pick.forEach((l,i)=>{if(!(l.extrusion in first))first[l.extrusion]=i});
@@ -839,7 +854,7 @@ function rowCard(sec,r){
   if(!j&&b&&!(b.vq_bars>0))tags+='<span class="tag amber">Sheets not copied from vQuote yet</span> ';
   if(sec==='pick'){
     if(j&&j.pick_sent_at)tags+='<span class="tag">Sent to the office</span> '+(j.bars_short>0?(j.ordered_at?'<span class="tag green">'+plural(j.bars_short,'bar')+' ordered</span> ':'<span class="tag amber">'+plural(j.bars_short,'bar')+' to order</span> '):'<span class="tag green">All in stock</span> ');
-    if(b&&espDone(b.order_std,b.order_claimed))tags+='<span class="tag green">Metal ordered in ESP</span> ';
+    if(b&&(espDone(b.order_std,b.order_claimed)||b.metal_sorted))tags+='<span class="tag green">Metal ordered in ESP</span> ';
     if(b&&espDone(b.arrived_std,b.arrived_claimed))tags+='<span class="tag green">Metal arrived</span> ';
     stats=j?'<div><b class="num">'+j.pick_counted+'/'+j.pick_total+'</b><span>lines counted</span></div>':'<div><b>–</b><span>not started</span></div>';
   }else{
@@ -882,7 +897,7 @@ function jobHTML(){
     '<div class="sub">'+(j.quote_version?'Ver '+esc(j.quote_version):'')+(j.job_number?'  Job '+esc(j.job_number):'')+(j.status==='Done'?'  Finished':'')+'</div></div>'+
     (S.section==='cut'?'<span class="secname">Cut sheet<small class="num" id="tcut">'+bc.done+' of '+bc.total+' bars</small></span>'
       :'<div class="tabs" role="tablist"><button class="tab'+(S.tab==='pick'?' on':'')+'" role="tab" aria-selected="'+(S.tab==='pick')+'" data-act="tab" data-v="pick">Pick<small class="num" id="tpick">'+counted+' of '+S.pick.length+'</small></button>'+
-        (isSup()&&S.pick.length?'<button class="tab'+(S.tab==='order'?' on':'')+'" role="tab" aria-selected="'+(S.tab==='order')+'" data-act="tab" data-v="order">Order<small class="num" id="tord">'+S.pick.reduce((a,l)=>a+orderOf(l),0)+' bars</small></button>':'')+'</div>')+
+        (isSup()&&S.pick.length?'<button class="tab'+(S.tab==='order'?' on':'')+'" role="tab" aria-selected="'+(S.tab==='order')+'" data-act="tab" data-v="order">Order<small class="num" id="tord">'+mainOrder()+' bars</small></button>':'')+'</div>')+
     '<button class="tbtn" data-act="sheets" aria-label="Sheets and job options">'+ICON.doc+'</button></div>';
   if(S.loading)return h+'<div class="main"><div class="empty">Loading…</div></div>';
   if(S.err)return h+'<div class="main"><div class="pad"><div class="note red">'+esc(S.err)+'</div></div></div>';
@@ -909,7 +924,7 @@ function jobHTML(){
 function pickRow(l,mf){
   const s=shortOf(l),st=l.qty_in_stock==null?'':(s>0?' short':' ok');
   return '<div class="pl'+st+'" id="pl'+l.id+'"><div class="plx">'+(pic(l.extrusion,64)?'<div class="ppic">'+pic(l.extrusion,64)+'</div>':'')+'<div style="min-width:0"><div class="code num">'+esc(l.extrusion)+'</div><div class="desc">'+esc(l.description)+'</div>'+
-    '<div class="meta"><span class="num">'+mm(l.bar_length_mm)+' mm bar</span><span class="tag'+((l.finish||'')!==mf?' odd':'')+'">'+esc(l.finish)+'</span></div></div></div>'+
+    '<div class="meta"><span class="num">'+mm(l.bar_length_mm)+' mm bar</span><span class="tag'+((l.finish||'')!==mf?' odd':'')+'">'+esc(l.finish)+'</span>'+stockTags(l)+'</div></div></div>'+
     '<div class="need"><b class="num">'+l.qty_needed+'</b><span>needed</span></div>'+
     '<div class="step"><button class="sb wide none'+(l.qty_in_stock===0?' on':'')+'" data-act="pk" data-id="'+l.id+'" data-v="none">None</button>'+
     '<button class="sb" data-act="pk" data-id="'+l.id+'" data-v="minus" aria-label="One fewer in stock">−</button>'+
@@ -944,9 +959,9 @@ function pickBarsHTML(l){
       '<span class="pbw num">'+(b.waste_mm!=null?'<b>'+mm(b.waste_mm)+'</b> waste':'')+(off?'<span class="tag green">An offcut of '+mm(need)+' or longer will do</span>':need>0?'<small>uses '+mm(need)+'</small>':'')+'</span></div>'}).join('')+'</div>';
 }
 function footHTML(){
-  const j=S.job,counted=S.pick.filter(l=>l.qty_in_stock!=null).length,short=S.pick.reduce((a,l)=>a+shortOf(l),0);
+  const j=S.job,counted=S.pick.filter(l=>l.qty_in_stock!=null).length,short=S.pick.reduce((a,l)=>a+(isOther(l)?0:shortOf(l)),0),oth=S.pick.reduce((a,l)=>a+(isOther(l)?shortOf(l):0),0);
   const changed=j.pick_sent_at&&S.pick.some(l=>l.checked_at&&l.checked_at>j.pick_sent_at);
-  const head=counted<S.pick.length?(S.pick.length-counted)+' of '+S.pick.length+' lines still to count':(short?plural(short,'bar')+' to order':'Everything is in stock');
+  const head=counted<S.pick.length?(S.pick.length-counted)+' of '+S.pick.length+' lines still to count':(short?plural(short,'bar')+' to order':oth?'Metal all in stock':'Everything is in stock')+(oth?', plus '+oth+' not on the metal order':'');
   const sub=j.pick_sent_at?(changed?'Counts changed since it was sent. Send it again.':'Sent to the office '+when(j.pick_sent_at)):(counted<S.pick.length&&short?plural(short,'bar')+' short so far':'');
   return '<div class="sum">'+head+(sub?'<small>'+esc(sub)+'</small>':'')+'</div>'+
     '<button class="btn pri" data-act="send"'+(S.busy?' disabled':'')+'>'+(S.busy?'Sending…':(j.pick_sent_at?'Send updated list':'Send to office'))+'</button>';
@@ -1016,7 +1031,7 @@ function orderTabHTML(){
 }
 function orderRow(l){
   const o=orderOf(l),un=l.qty_in_stock==null,picked=!un&&shortOf(l)===0&&!o;
-  return '<tr id="or'+l.id+'" class="'+(picked?'picked':'')+(un?' un':'')+(o>0?' need':'')+(l.office_done?' odone':'')+'"><td class="code num">'+esc(l.extrusion)+'</td><td class="pc">'+pic(l.extrusion,40)+'</td><td class="d">'+esc(l.description)+'</td><td class="f">'+esc(l.finish)+'</td>'+
+  return '<tr id="or'+l.id+'" class="'+(picked?'picked':'')+(un?' un':'')+(o>0?' need':'')+(l.office_done?' odone':'')+'"><td class="code num">'+esc(l.extrusion)+'</td><td class="pc">'+pic(l.extrusion,40)+'</td><td class="d">'+esc(l.description)+(stockTags(l)?'<div class="stg">'+stockTags(l)+'</div>':'')+'</td><td class="f">'+esc(l.finish)+'</td>'+
     '<td class="r num">'+mm(l.bar_length_mm)+' mm</td><td class="r num q">'+l.qty_needed+'</td><td class="r num">'+(un?'<span class="tag amber">Not counted</span>':l.qty_in_stock)+'</td>'+
     '<td class="c"><div class="ostep"><button class="sb" data-act="oq" data-id="'+l.id+'" data-v="minus" aria-label="Order one fewer">−</button><b class="num'+(o?'':' zero')+'">'+o+'</b><button class="sb" data-act="oq" data-id="'+l.id+'" data-v="plus" aria-label="Order one more">+</button></div>'+
     (l.order_qty!=null&&l.order_qty!==shortOf(l)?'<div class="adj">changed from '+shortOf(l)+' <button class="link" data-act="oq" data-id="'+l.id+'" data-v="reset">undo</button></div>':'')+'</td>'+
@@ -1025,14 +1040,15 @@ function orderRow(l){
 }
 function orderFootHTML(){
   const j=S.job,need=S.pick.filter(l=>orderOf(l)>0),n=need.reduce((a,l)=>a+orderOf(l),0),done=need.filter(l=>l.office_done).length;
-  return '<div class="sum">'+(n?plural(n,'bar')+' to order across '+plural(need.length,'extrusion'):'Nothing to order')+'<small>'+(n?done+' of '+need.length+' lines done in ESP':'')+(j.ordered_at?(n?'. ':'')+'Marked ordered by '+esc(j.ordered_by||'')+', '+when(j.ordered_at):'')+'</small></div>'+
+  const mainN=mainOrder(),othN=otherOrder(),mainLines=need.filter(l=>!isOther(l)).length;
+  return '<div class="sum">'+(mainN?plural(mainN,'bar')+' to order across '+plural(mainLines,'extrusion'):'Nothing on the metal order')+(othN?', plus '+othN+' not on the metal order':'')+'<small>'+(n?done+' of '+need.length+' lines done in ESP':'')+(j.ordered_at?(n?'. ':'')+'Marked ordered by '+esc(j.ordered_by||'')+', '+when(j.ordered_at):'')+'</small></div>'+
     '<button class="btn" data-act="print">Print</button>'+(n?'<button class="btn" data-act="copy">Copy list</button>':'')+
     (j.ordered_at?'<button class="btn" data-act="ordered" data-v="0">Not ordered yet</button>':'<button class="btn pri" data-act="ordered" data-v="1"'+(n?'':' disabled')+'>Mark ordered</button>');
 }
 function refreshOrderRow(l){
   const el=$('#or'+l.id);if(el)el.outerHTML=orderRow(l);
   const f=$('#foot');if(f)f.innerHTML=orderFootHTML();
-  const t=$('#tord');if(t)t.textContent=S.pick.reduce((a,x)=>a+orderOf(x),0)+' bars';
+  const t=$('#tord');if(t)t.textContent=mainOrder()+' bars';
 }
 function setOrderQty(id,how){
   const l=S.pick.find(x=>x.id===id);if(!l)return;
@@ -1244,6 +1260,7 @@ async function toggleHold(item){
 }
 async function sendPick(){
   const todo=S.pick.filter(l=>l.qty_in_stock==null).length,short=S.pick.reduce((a,l)=>a+shortOf(l),0);
+  const sOth=S.pick.reduce((a,l)=>a+(isOther(l)?shortOf(l):0),0);
   // Every line needs an answer first. A blank line is not the same as "none in stock", and a
   // half-counted sheet sent to the office reads as a short order.
   if(todo){
@@ -1252,7 +1269,7 @@ async function sendPick(){
     return;
   }
   const prev=S.job.pick_sent_at;
-  const a=await ask(prev?'Send the updated list?':short?'Send '+plural(short,'bar')+' to order?':'Tell the office everything is in stock?',
+  const a=await ask(prev?'Send the updated list?':short?'Send '+plural(short-sOth,'bar')+' to order'+(sOth?', plus '+sOth+' not on the metal order':'')+'?':'Tell the office everything is in stock?',
     prev?'This replaces the list sent '+when(prev)+'. The email tells the office to use this one only.'+(short?' '+plural(short,'bar')+' to order.':' Everything is in stock.'):'The office gets this list in the portal and by email.',prev?'Send updated list':'Send to office',
     '<label class="field">Note for the office (optional)<textarea rows="2">'+esc(S.job.pick_note||'')+'</textarea></label>');
   if(!a.ok)return;
@@ -1274,8 +1291,9 @@ async function setOrdered(on){
   catch(e){toast(failMsg(e),true)}
 }
 function copyOrder(){
-  const j=S.job,rows=pickSorted().filter(l=>orderOf(l)>0).map(l=>[l.extrusion,l.description,l.finish,mm(l.bar_length_mm)+' mm',orderOf(l)].join('\t'));
-  const text='Quote '+(j.quote_num||'')+' '+(j.title||'')+'\nExtrusion\tDescription\tFinish\tBar length\tOrder\n'+rows.join('\n');
+  const j=S.job,line=l=>[l.extrusion,l.description,l.finish,mm(l.bar_length_mm)+' mm',orderOf(l)].join('\t'),all=pickSorted().filter(l=>orderOf(l)>0);
+  const rows=all.filter(l=>!isOther(l)).map(line),oth=all.filter(isOther).map(line);
+  const text='Quote '+(j.quote_num||'')+' '+(j.title||'')+'\nExtrusion\tDescription\tFinish\tBar length\tOrder\n'+rows.join('\n')+(oth.length?'\n\nNot on the metal order (stock items / other suppliers)\n'+oth.join('\n'):'');
   (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(()=>toast('List copied.'),()=>toast('Could not copy on this device.',true));
 }
 function sheetsDialog(){
