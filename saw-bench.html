@@ -627,7 +627,9 @@ function sectionRows(sec){
   S.board.forEach(b=>{
     const j=b.saw_job_id?byId[b.saw_job_id]:null;
     if(j&&used.has(j.id))return;
-    const due=sec==='pick'?(b.stage===2&&b.order_std>0&&!espDone(b.order_std,b.order_claimed)):(b.stage===3&&b.cut_std>0&&!espDone(b.cut_std,b.cut_claimed));
+    // Pick: until the "Metal Order" heading is claimed in ESP, or ESP's own extrusion list shows nothing
+    // left to order (every line in stock, on a sent order, or Do Not Order: saw_board.metal_sorted).
+    const due=sec==='pick'?(b.stage===2&&b.order_std>0&&!espDone(b.order_std,b.order_claimed)&&!b.metal_sorted):(b.stage===3&&b.cut_std>0&&!espDone(b.cut_std,b.cut_claimed));
     if(!due&&!(j&&(sec==='pick'?j.pin_pick:j.pin_cut)))return;
     if(j)used.add(j.id);
     rows.push({esp:b,job:j});
@@ -852,7 +854,7 @@ function rowCard(sec,r){
   if(!j&&b&&!(b.vq_bars>0))tags+='<span class="tag amber">Sheets not copied from vQuote yet</span> ';
   if(sec==='pick'){
     if(j&&j.pick_sent_at)tags+='<span class="tag">Sent to the office</span> '+(j.bars_short>0?(j.ordered_at?'<span class="tag green">'+plural(j.bars_short,'bar')+' ordered</span> ':'<span class="tag amber">'+plural(j.bars_short,'bar')+' to order</span> '):'<span class="tag green">All in stock</span> ');
-    if(b&&espDone(b.order_std,b.order_claimed))tags+='<span class="tag green">Metal ordered in ESP</span> ';
+    if(b&&(espDone(b.order_std,b.order_claimed)||b.metal_sorted))tags+='<span class="tag green">Metal ordered in ESP</span> ';
     if(b&&espDone(b.arrived_std,b.arrived_claimed))tags+='<span class="tag green">Metal arrived</span> ';
     stats=j?'<div><b class="num">'+j.pick_counted+'/'+j.pick_total+'</b><span>lines counted</span></div>':'<div><b>–</b><span>not started</span></div>';
   }else{

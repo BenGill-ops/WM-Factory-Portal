@@ -524,3 +524,10 @@ revoke all on function public.saw_pick_line_stocked() from public, anon, authent
 drop trigger if exists saw_pick_line_stocked on public.saw_pick_lines;
 create trigger saw_pick_line_stocked before insert on public.saw_pick_lines
   for each row execute function public.saw_pick_line_stocked();
+
+-- saw_board.metal_sorted (1/12/2026): true when ESP's own extrusion list shows nothing left to order
+-- (every line ticked in stock, on a sent order, or Do Not Order). The Pick list drops the job then,
+-- as well as when the "Metal Order" heading is claimed. Added as the last column of the view:
+--   COALESCE(( SELECT count(*) > 0 AND bool_and(e.do_not_order OR e.in_stock >= e.bars
+--       OR (e.order_qty > 0 AND e.order_sent_qty >= e.order_qty AND e.in_stock + GREATEST(e.on_order, e.order_qty) >= e.bars))
+--     FROM esp_supply_lines e WHERE e.esp_oid = p.esp_oid AND e.bars > 0), false) AS metal_sorted
