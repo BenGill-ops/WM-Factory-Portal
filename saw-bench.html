@@ -201,6 +201,17 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .otable tr.need td{background:#fff8ec}
 .otable tr.need .code{color:var(--amber)}
 .otable tr.odone td{background:var(--green-soft)}
+.otable td.esp{font-size:.85rem;min-width:170px}
+.otable .es{display:flex;flex-direction:column;gap:1px;color:var(--muted);font-weight:600}
+.otable .es b{color:var(--fg);font-size:1rem}
+.otable td.ediff{background:var(--amber-soft)!important;box-shadow:inset 4px 0 0 var(--amber)}
+.ed{color:var(--amber);font-weight:700;font-size:.8rem;margin-top:2px}
+.espsum{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;background:var(--surface);border:2px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:10px}
+.espsum.warn{border-color:var(--amber)}
+.espsum b{font-size:1.05rem}
+.espsum .ok{color:var(--green-dark);font-weight:700}.espsum .bad{color:var(--amber);font-weight:700}
+.espsum small{color:var(--muted);font-weight:600}
+.espsum .ed{flex-basis:100%}
 .ostep{display:inline-flex;align-items:center;gap:6px}
 .ostep .sb{width:44px;height:44px;font-size:1.3rem}
 .ostep b{min-width:44px;font-size:1.5rem;font-weight:800}
@@ -536,7 +547,7 @@ function ask(title,body,okLabel,extraHTML){
 }
 
 // ── state ────────────────────────────────────────────────────────────────────
-const S={sync:null,section:(function(){try{const v=localStorage.getItem('wm_saw_section');return v==='pick'||v==='cut'?v:null}catch(e){return null}})(),board:[],adding:false,shapes:{},vq:null,waits:[],view:'jobs',jobs:[],showDone:false,job:null,pick:[],bars:[],tab:'pick',filter:'all',grp:null,imp:null,err:'',loading:true,busy:false};
+const S={esp:null,sync:null,section:(function(){try{const v=localStorage.getItem('wm_saw_section');return v==='pick'||v==='cut'?v:null}catch(e){return null}})(),board:[],adding:false,shapes:{},vq:null,waits:[],view:'jobs',jobs:[],showDone:false,job:null,pick:[],bars:[],tab:'pick',filter:'all',grp:null,imp:null,err:'',loading:true,busy:false};
 const fullList=()=>{try{return localStorage.getItem('wm_saw_full')!=='0'}catch(e){return true}};
 const pending={};   // line id -> timer, so quick taps on − / + save once
 let lastTouch=0;
@@ -645,6 +656,8 @@ async function openJob(id,quiet){
     const grew=quiet&&j&&j[0]&&((j[0].change_log||[]).length>((S.job&&S.job.change_log)||[]).length);
     if(j&&j[0])S.job=j[0];S.pick=pick;S.bars=bars;S.loading=false;S.err='';
     if(grew)toast('Sizes changed in vQuote. This sheet has been updated. Check the red box at the top.',true);
+    if(!quiet)S.esp=null;
+    loadEsp(id);
     if(!quiet){S.vq=null;if(isSup()&&S.job.quote_num&&/^\d+$/.test(S.job.quote_num))rest('vquote_cutplans?quote_num=eq.'+S.job.quote_num+'&select=quote_num,quote_vers,bar_count,synced_at').then(r=>{if(r&&r[0]&&S.job&&String(S.job.quote_num)===String(r[0].quote_num)){S.vq=r[0];if(vqNewer())render(true)}}).catch(()=>{})}
     if(!quiet)S.tab=S.section==='cut'?'cut':(isSup()&&pick.length&&S.job.pick_sent_at?'order':'pick');
     if(!same)render(true);
@@ -941,6 +954,51 @@ function footHTML(){
 // The office's ordering sheet. Laid out like the paper Extrusion Bar Summary the sawyer used to
 // strike through: every line in ESP order, picked lines struck out, the rest standing out with
 // the quantity to order. The office can change a quantity and tick each line as it is done in ESP.
+// ── what ESP itself says ─────────────────────────────────────────────────────
+// The office PC copies ESP's extrusion list for each job back to the portal (esp_supply_lines):
+// bars ticked in stock and quantities on ESP's order. The Order tab shows it beside the sawyer's
+// count so a change made by hand in ESP is visible here. Read only: nothing here writes to ESP.
+async function loadEsp(id){
+  const q=S.job&&S.job.quote_num;if(!q||!/^\d+$/.test(String(q)))return;
+  try{
+    const rows=await rest('saw_esp_supply?quote_code=eq.'+q+'&order=extrusion,bar_length_mm');
+    if(!S.job||S.job.id!==id)return;
+    const jobs=[...new Set((rows||[]).map(r=>r.esp_oid))];
+    const next=!rows||!rows.length?null:{rows:jobs.length>1?[]:rows,multi:jobs.length>1,at:rows.reduce((a,r)=>r.synced_at>a?r.synced_at:a,'')};
+    const changed=JSON.stringify(next)!==JSON.stringify(S.esp);S.esp=next;
+    if(changed&&S.view==='job'&&S.tab==='order'&&!Object.keys(pending).length)render(true);
+  }catch(e){}
+}
+const espFor=l=>S.esp&&S.esp.rows.find(r=>r.extrusion===l.extrusion&&+r.bar_length_mm===+l.bar_length_mm);
+const espHasOrder=()=>!!(S.esp&&S.esp.rows.some(r=>r.order_qty>0));
+// how ESP differs from the pick sheet on one line: [] when they agree
+function espDiffs(l,r){
+  const d=[];if(!r)return S.esp&&S.esp.rows.length?['Not on ESP’s list']:d;
+  if(r.bars!==l.qty_needed)d.push('ESP lists '+plural(r.bars,'bar')+', the sheet '+l.qty_needed);
+  if(r.do_not_order)return d;
+  if(l.qty_in_stock!=null&&r.in_stock!==Math.min(l.qty_in_stock,l.qty_needed))d.push('Saw bench counted '+Math.min(l.qty_in_stock,l.qty_needed)+', ESP has '+r.in_stock+' in stock');
+  if(espHasOrder()&&r.order_qty!==orderOf(l))d.push(r.order_qty?'ESP order is '+r.order_qty+', this sheet says '+orderOf(l):'Not on the ESP order, this sheet says '+orderOf(l));
+  return d;
+}
+function espCell(l){
+  const r=espFor(l),d=espDiffs(l,r);
+  if(!r)return '<td class="esp'+(d.length?' ediff':'')+'">'+(d.length?'<div class="ed">'+esc(d[0])+'</div>':'')+'</td>';
+  return '<td class="esp'+(d.length?' ediff':'')+'"><div class="es num">'+(r.do_not_order?'<span>Do not order</span>':'<span><b>'+r.in_stock+'</b> in stock</span>'+
+    (r.order_qty?'<span><b>'+r.order_qty+'</b> on order'+(r.order_sent_qty>=r.order_qty?'':r.order_sent_qty>0?', '+r.order_sent_qty+' sent':', draft')+'</span>':''))+'</div>'+
+    d.map(x=>'<div class="ed">'+esc(x)+'</div>').join('')+'</td>';
+}
+function espSummary(){
+  if(!S.esp)return'';
+  if(S.esp.multi)return '<div class="note">ESP has more than one job for this quote, so its figures are not shown here.</div>';
+  const R=S.esp.rows,stock=R.reduce((a,r)=>a+r.in_stock,0),ord=R.reduce((a,r)=>a+r.order_qty,0),sent=R.reduce((a,r)=>a+r.order_sent_qty,0);
+  const diff=S.pick.filter(l=>espDiffs(l,espFor(l)).length).length;
+  const extra=R.filter(r=>!S.pick.some(l=>l.extrusion===r.extrusion&&+l.bar_length_mm===+r.bar_length_mm)&&(r.bars>0||r.order_qty>0));
+  return '<div class="espsum'+(diff||extra.length?' warn':'')+'"><b>In ESP</b><span class="num">'+plural(stock,'bar')+' ticked in stock'+
+    (ord?', '+ord+' on order'+(sent>=ord?' (sent)':sent>0?' ('+sent+' sent, '+(ord-sent)+' draft)':' (draft, not sent)'):', nothing on an order yet')+'</span>'+
+    '<span class="'+(diff?'bad':'ok')+'">'+(diff?plural(diff,'line')+' differ from this sheet, marked below':'Matches this sheet')+'</span>'+
+    '<small>as of '+esc(when(S.esp.at))+'. Tap Refresh on the job list to re-read ESP.</small>'+
+    (extra.length?'<div class="ed">Only in ESP: '+extra.map(r=>esc(r.extrusion)+' '+mm(r.bar_length_mm)+' mm ('+(r.order_qty?r.order_qty+' on order':plural(r.bars,'bar'))+')').join(', ')+'</div>':'')+'</div>';
+}
 function orderTabHTML(){
   const j=S.job,all=pickSorted(),counted=all.filter(l=>l.qty_in_stock!=null).length;
   const list=S.ofilter==='order'?all.filter(l=>orderOf(l)>0||l.qty_in_stock==null):all;
@@ -949,8 +1007,10 @@ function orderTabHTML(){
   let h='<div class="main"><div class="pad osheet"><div class="ohead">'+state+'<span style="flex:1"></span>'+
     [['all','Every line'],['order','To order only']].map(c=>'<button class="chip'+((S.ofilter||'all')===c[0]?' on':'')+'" data-act="ofilter" data-v="'+c[0]+'">'+c[1]+'</button>').join('')+'</div>';
   if(j.pick_note)h+='<div class="note">Note from the saw bench: '+esc(j.pick_note)+'</div>';
-  h+='<table class="otable"><thead><tr><th>Extrusion</th><th></th><th>Description</th><th>Finish</th><th class="r">Bar length</th><th class="r">Qty</th><th class="r">In stock</th><th class="c">Order</th><th class="c">Done in ESP</th></tr></thead><tbody>'+
-    (list.length?list.map(orderRow).join(''):'<tr><td colspan="9" class="c" style="padding:28px">Nothing to order. Every line is in stock.</td></tr>')+'</tbody></table></div></div>'+
+  h+=espSummary();
+  const esp=S.esp&&!S.esp.multi;
+  h+='<table class="otable"><thead><tr><th>Extrusion</th><th></th><th>Description</th><th>Finish</th><th class="r">Bar length</th><th class="r">Qty</th><th class="r">In stock</th><th class="c">Order</th>'+(esp?'<th>In ESP</th>':'')+'<th class="c">Done in ESP</th></tr></thead><tbody>'+
+    (list.length?list.map(orderRow).join(''):'<tr><td colspan="'+(esp?10:9)+'" class="c" style="padding:28px">Nothing to order. Every line is in stock.</td></tr>')+'</tbody></table></div></div>'+
     '<div class="foot" id="foot">'+orderFootHTML()+'</div>';
   return h;
 }
@@ -960,6 +1020,7 @@ function orderRow(l){
     '<td class="r num">'+mm(l.bar_length_mm)+' mm</td><td class="r num q">'+l.qty_needed+'</td><td class="r num">'+(un?'<span class="tag amber">Not counted</span>':l.qty_in_stock)+'</td>'+
     '<td class="c"><div class="ostep"><button class="sb" data-act="oq" data-id="'+l.id+'" data-v="minus" aria-label="Order one fewer">−</button><b class="num'+(o?'':' zero')+'">'+o+'</b><button class="sb" data-act="oq" data-id="'+l.id+'" data-v="plus" aria-label="Order one more">+</button></div>'+
     (l.order_qty!=null&&l.order_qty!==shortOf(l)?'<div class="adj">changed from '+shortOf(l)+' <button class="link" data-act="oq" data-id="'+l.id+'" data-v="reset">undo</button></div>':'')+'</td>'+
+    (S.esp&&!S.esp.multi?espCell(l):'')+
     '<td class="c"><button class="odn'+(l.office_done?' on':'')+'" data-act="odone" data-id="'+l.id+'" aria-pressed="'+!!l.office_done+'" aria-label="Done in ESP">'+ICON.tick+'</button></td></tr>';
 }
 function orderFootHTML(){
