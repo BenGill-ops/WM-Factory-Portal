@@ -936,7 +936,7 @@ function footHTML(){
   const head=counted<S.pick.length?(S.pick.length-counted)+' of '+S.pick.length+' lines still to count':(short?plural(short,'bar')+' to order':'Everything is in stock');
   const sub=j.pick_sent_at?(changed?'Counts changed since it was sent. Send it again.':'Sent to the office '+when(j.pick_sent_at)):(counted<S.pick.length&&short?plural(short,'bar')+' short so far':'');
   return '<div class="sum">'+head+(sub?'<small>'+esc(sub)+'</small>':'')+'</div>'+
-    '<button class="btn pri" data-act="send"'+(S.busy||!counted?' disabled':'')+'>'+(S.busy?'Sending…':(j.pick_sent_at?'Send again':'Send to office'))+'</button>';
+    '<button class="btn pri" data-act="send"'+(S.busy?' disabled':'')+'>'+(S.busy?'Sending…':(j.pick_sent_at?'Send updated list':'Send to office'))+'</button>';
 }
 // The office's ordering sheet. Laid out like the paper Extrusion Bar Summary the sawyer used to
 // strike through: every line in ESP order, picked lines struck out, the rest standing out with
@@ -1183,8 +1183,16 @@ async function toggleHold(item){
 }
 async function sendPick(){
   const todo=S.pick.filter(l=>l.qty_in_stock==null).length,short=S.pick.reduce((a,l)=>a+shortOf(l),0);
-  const a=await ask(short?'Send '+plural(short,'bar')+' to order?':'Tell the office everything is in stock?',
-    todo?plural(todo,'line')+' not counted yet. They will be listed as not counted.':'The office gets this list in the portal and by email.','Send to office',
+  // Every line needs an answer first. A blank line is not the same as "none in stock", and a
+  // half-counted sheet sent to the office reads as a short order.
+  if(todo){
+    S.filter='todo';render(true);
+    await ask(plural(todo,'line')+' still '+(todo===1?'needs':'need')+' a count','Nothing has been sent. The lines left to count are showing now. If there are none in stock, tap None on that line. Then tap Send to office again.','OK');
+    return;
+  }
+  const prev=S.job.pick_sent_at;
+  const a=await ask(prev?'Send the updated list?':short?'Send '+plural(short,'bar')+' to order?':'Tell the office everything is in stock?',
+    prev?'This replaces the list sent '+when(prev)+'. The email tells the office to use this one only.'+(short?' '+plural(short,'bar')+' to order.':' Everything is in stock.'):'The office gets this list in the portal and by email.',prev?'Send updated list':'Send to office',
     '<label class="field">Note for the office (optional)<textarea rows="2">'+esc(S.job.pick_note||'')+'</textarea></label>');
   if(!a.ok)return;
   while(Object.keys(pending).length)await new Promise(r=>setTimeout(r,200));
@@ -1194,7 +1202,7 @@ async function sendPick(){
     await rest('saw_jobs?id=eq.'+S.job.id,Object.assign({method:'PATCH',body:JSON.stringify(patch)},QUIET));
     Object.assign(S.job,patch);
     let mailed=false;
-    try{const r=await api('/functions/v1/saw-pick-notify',{method:'POST',body:JSON.stringify({job_id:S.job.id})});mailed=!!(r&&r.ok)}catch(e){}
+    try{const r=await api('/functions/v1/saw-pick-notify',{method:'POST',body:JSON.stringify({job_id:S.job.id,prev_sent_at:prev||null})});mailed=!!(r&&r.ok)}catch(e){}
     toast(mailed?'Sent to the office.':'Saved in the portal, but the email did not send. Let the office know.',!mailed);
   }catch(e){toast(failMsg(e),true)}
   S.busy=false;render(true);
