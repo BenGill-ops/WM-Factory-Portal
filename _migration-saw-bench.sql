@@ -454,3 +454,5 @@ drop trigger if exists saw_cutplan_changed on public.vquote_cutplans;
 create trigger saw_cutplan_changed after insert or update on public.vquote_cutplans
   for each row execute function public.saw_cutplan_changed();
 -- vquote-cutplan-sync.ps1 on the office PC now also re-reads every quote with a live Saw Bench job on each run.
+-- Send check (1/12/2026): no database change. "Send to office" refuses until every pick line has a
+-- count or None, and a re-send is marked as replacing the earlier list (saw-pick-notify v2 takes prev_sent_at).
