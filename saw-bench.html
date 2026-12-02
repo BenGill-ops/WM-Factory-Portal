@@ -349,6 +349,11 @@ button.it:active{background:var(--sunk)}
 .dlg h2{margin:0 0 8px;font-size:1.25rem}
 .dlg p{margin:0 0 16px;color:var(--muted)}
 .dlg .rowx{justify-content:flex-end}
+.dlg.wide{max-width:980px}
+pre.out{margin:0;max-height:56vh;overflow:auto;background:#16181c;color:#e8eaed;padding:14px 16px;border-radius:10px;font:13px/1.5 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;white-space:pre;tab-size:4}
+.espcut{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:8px 16px 0;font-size:.9rem;font-weight:600;color:var(--muted)}
+.espcut.bad span{color:var(--red)}
+#espcut:empty{display:none}
 .pdf{position:fixed;inset:0;background:#3a3d39;z-index:60;display:flex;flex-direction:column}
 .pdf .pbar{flex:none;display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--ink);color:#fff}
 .pdf .pages{flex:1;overflow:auto;padding:16px;text-align:center}
@@ -548,8 +553,20 @@ function ask(title,body,okLabel,extraHTML){
   });
 }
 
+// A dialog that shows what one of the ESP tools printed, exactly as it printed it.
+function showOutput(title,lead,text,okLabel){
+  return new Promise(res=>{
+    const ov=document.createElement('div');ov.className='ov';
+    ov.innerHTML='<div class="dlg wide" role="dialog" aria-modal="true"><h2>'+esc(title)+'</h2>'+(lead?'<p>'+esc(lead)+'</p>':'')+(text?'<pre class="out" tabindex="0">'+esc(text)+'</pre>':'')+
+      '<div class="rowx" style="margin-top:16px"><button class="btn" data-x="no">'+(okLabel?'Cancel':'Close')+'</button>'+(okLabel?'<button class="btn pri" data-x="yes">'+esc(okLabel)+'</button>':'')+'</div></div>';
+    ov.addEventListener('click',ev=>{const b=ev.target.closest('[data-x]');if(!b)return;ov.remove();res(b.dataset.x==='yes')});
+    document.body.appendChild(ov);
+  });
+}
+function busyBox(msg){const ov=document.createElement('div');ov.className='ov';ov.innerHTML='<div class="dlg" role="status"><h2>'+esc(msg)+'</h2><p style="margin:0">This usually takes a few seconds.</p></div>';document.body.appendChild(ov);return function(){ov.remove()}}
+
 // ── state ────────────────────────────────────────────────────────────────────
-const S={stock:null,esp:null,sync:null,section:(function(){try{const v=localStorage.getItem('wm_saw_section');return v==='pick'||v==='cut'?v:null}catch(e){return null}})(),board:[],adding:false,shapes:{},vq:null,waits:[],view:'jobs',jobs:[],showDone:false,job:null,pick:[],bars:[],tab:'pick',filter:'all',grp:null,imp:null,err:'',loading:true,busy:false};
+const S={stock:null,esp:null,espCut:null,sync:null,section:(function(){try{const v=localStorage.getItem('wm_saw_section');return v==='pick'||v==='cut'?v:null}catch(e){return null}})(),board:[],adding:false,shapes:{},vq:null,waits:[],view:'jobs',jobs:[],showDone:false,job:null,pick:[],bars:[],tab:'pick',filter:'all',grp:null,imp:null,err:'',loading:true,busy:false};
 const fullList=()=>{try{return localStorage.getItem('wm_saw_full')!=='0'}catch(e){return true}};
 const pending={};   // line id -> timer, so quick taps on − / + save once
 let lastTouch=0;
@@ -660,7 +677,7 @@ async function openJob(id,quiet){
     const grew=quiet&&j&&j[0]&&((j[0].change_log||[]).length>((S.job&&S.job.change_log)||[]).length);
     if(j&&j[0])S.job=j[0];S.pick=pick;S.bars=bars;S.loading=false;S.err='';
     if(grew)toast('Sizes changed in vQuote. This sheet has been updated. Check the red box at the top.',true);
-    if(!quiet)S.esp=null;
+    if(!quiet){S.esp=null;S.espCut=null}
     loadEsp(id);loadStock();
     if(!quiet){S.vq=null;if(isSup()&&S.job.quote_num&&/^\d+$/.test(S.job.quote_num))rest('vquote_cutplans?quote_num=eq.'+S.job.quote_num+'&select=quote_num,quote_vers,bar_count,synced_at').then(r=>{if(r&&r[0]&&S.job&&String(S.job.quote_num)===String(r[0].quote_num)){S.vq=r[0];if(vqNewer())render(true)}}).catch(()=>{})}
     if(!quiet)S.tab=S.section==='cut'?'cut':(isSup()&&pick.length&&S.job.pick_sent_at?'order':'pick');
@@ -918,7 +935,7 @@ function jobHTML(){
   if(!S.bars.length)return h+'<div class="main"><div class="empty"><b>No cutting plan loaded for this job</b>The office adds it by dropping the Optimised Cutting Plan PDF on the Saw Bench page.</div></div>';
   const open=g=>g.bars.some(b=>isOpenBar(b));
   if(!S.grp||!gs.find(g=>g.key===S.grp))S.grp=(gs.find(open)||gs[0]).key;
-  h+='<div class="main cutwrap">'+(vqNote()||changeNote()?'<div style="padding:12px 16px 0">'+vqNote()+changeNote()+'</div>':'')+itemsHTML()+'<div class="cut"><nav class="rail'+(hasPics()?'':' nopic')+'" aria-label="Extrusions">'+gs.map(railBtn).join('')+'</nav><div class="bars" id="bars">'+barsHTML(gs)+'</div></div></div>';
+  h+='<div class="main cutwrap">'+(vqNote()||changeNote()?'<div style="padding:12px 16px 0">'+vqNote()+changeNote()+'</div>':'')+'<div id="espcut">'+espCutHTML()+'</div>'+itemsHTML()+'<div class="cut"><nav class="rail'+(hasPics()?'':' nopic')+'" aria-label="Extrusions">'+gs.map(railBtn).join('')+'</nav><div class="bars" id="bars">'+barsHTML(gs)+'</div></div></div>';
   return h;
 }
 function pickRow(l,mf){
@@ -978,11 +995,64 @@ async function loadEsp(id){
   try{
     const rows=await rest('saw_esp_supply?quote_code=eq.'+q+'&order=extrusion,bar_length_mm');
     if(!S.job||S.job.id!==id)return;
+    try{const c=await rest('esp_write_requests?quote_num=eq.'+q+'&kind=eq.cut_claim&apply=is.true&order=id.desc&limit=1&select=id,done_at,outcome,output,auto');
+      const nc=(c&&c[0])||null;if(JSON.stringify(nc)!==JSON.stringify(S.espCut)){S.espCut=nc;const el=$('#espcut');if(el)el.innerHTML=espCutHTML()}}catch(e){}
     const jobs=[...new Set((rows||[]).map(r=>r.esp_oid))];
     const next=!rows||!rows.length?null:{rows:jobs.length>1?[]:rows,multi:jobs.length>1,at:rows.reduce((a,r)=>r.synced_at>a?r.synced_at:a,'')};
     const changed=JSON.stringify(next)!==JSON.stringify(S.esp);S.esp=next;
     if(changed&&S.view==='job'&&S.tab==='order'&&!Object.keys(pending).length)render(true);
   }catch(e){}
+}
+// ── ESP tools, run by the always-on office computer ─────────────────────────
+// The page cannot reach ESP. It leaves a request (table esp_write_requests) for one of two tools
+// for this quote: the stock tick or the Cut claim. The office computer runs the tool, with all of
+// its own safety checks, and sends back what it printed. Every real write is preceded here by a
+// dry run that is shown to the person, who then confirms.
+function espAsk(kind,apply){return rest('esp_write_requests',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({kind:kind,quote_num:String(S.job.quote_num),apply:!!apply,requested_by:me().name||''})}).then(r=>r&&r[0])}
+async function espWait(id,secs){
+  const end=Date.now()+secs*1000;
+  while(Date.now()<end){
+    await new Promise(r=>setTimeout(r,2000));
+    try{const r=await rest('esp_write_requests?id=eq.'+id);if(r&&r[0]&&r[0].done_at)return r[0]}catch(e){}
+  }
+  return null;
+}
+const ESPTOOL={
+  stock_tick:{check:'Checking the stock tick against ESP…',count:/Bars to tick in stock in ESP: (\d+) of/,title:n=>'Tick '+plural(n,'bar')+' in stock in ESP?',go:n=>'Tick '+plural(n,'bar')+' in ESP',none:'Nothing to tick in ESP',doing:'Ticking stock in ESP…',done:'Stock ticked in ESP'},
+  cut_claim:{check:'Checking the cuts against ESP…',count:/Cut tasks to change: (\d+) of/,title:n=>'Update Cut in ESP?',go:n=>'Update Cut in ESP',none:'ESP already matches the cut sheet',doing:'Updating Cut in ESP…',done:'Cut updated in ESP'}
+};
+async function espTool(kind){
+  const T=ESPTOOL[kind];if(!T||!isSup()||!S.job||!/^\d+$/.test(String(S.job.quote_num||'')))return;
+  let close=busyBox(T.check);
+  try{
+    const a=await espAsk(kind,false),r=a&&await espWait(a.id,75);close();
+    if(!r){await showOutput('The office computer has not answered','It may be switched off or offline. Nothing was changed. Try again in a few minutes.','',null);return}
+    const m=T.count.exec(r.output||''),n=m?+m[1]:0;
+    if(r.outcome!=='dry'||!n){
+      await showOutput(r.outcome==='dry'||r.outcome==='nothing'?T.none:r.outcome==='refused'?'ESP was not changed':'The check did not work',
+        r.outcome==='dry'||r.outcome==='nothing'?'Nothing was changed.':r.outcome==='refused'?'The tool refused for the reason shown below. Nothing was changed.':'Nothing was changed. The details are below.',r.output,null);
+      return;
+    }
+    const ok=await showOutput(T.title(n),'This is what will be written to ESP. Nothing has been changed yet.',r.output,T.go(n));
+    if(!ok)return;
+    close=busyBox(T.doing);
+    const b=await espAsk(kind,true),r2=b&&await espWait(b.id,120);close();
+    if(!r2){await showOutput('The office computer has not answered','It did not report back in time. Run the check again in a minute to see whether ESP was changed.','',null);return}
+    await showOutput(r2.outcome==='done'?T.done:'ESP was not changed',r2.outcome==='done'?'ESP will show it after a Refresh there. This page catches up in about a minute.':'Nothing was changed. The reason is below.',r2.output,null);
+    if(r2.outcome==='done'){const id=S.job.id;setTimeout(function(){if(S.job&&S.job.id===id)loadEsp(id)},75000)}
+    loadEsp(S.job.id);
+  }catch(e){close();toast(failMsg(e),true)}
+}
+// the latest Cut claim for this quote, for the line on the cut sheet
+function espCutHTML(){
+  const j=S.job;if(!j||j.source!=='vquote')return'';
+  const r=S.espCut;let t='',cls='';
+  if(r&&!r.done_at)t='Sending cuts to ESP…';
+  else if(r&&r.outcome==='done')t='Cut in ESP updated '+when(r.done_at);
+  else if(r&&r.outcome==='nothing')t='ESP matched the cut sheet '+when(r.done_at);
+  else if(r&&(r.outcome==='refused'||r.outcome==='failed'||r.outcome==='expired')){const m=/(REFUSED|FAILED): ([^\r\n]*)/.exec(r.output||'');t='ESP not updated '+when(r.done_at)+(m?': '+m[2]:'');cls=' bad'}
+  if(!t&&!isSup())return'';
+  return '<div class="espcut'+cls+'">'+(t?'<span>'+esc(t)+'</span>':'<span>Cuts have not been sent to ESP yet.</span>')+(isSup()?'<button class="btn" data-act="espcut">Update Cut in ESP</button>':'')+'</div>';
 }
 const espFor=l=>S.esp&&S.esp.rows.find(r=>r.extrusion===l.extrusion&&+r.bar_length_mm===+l.bar_length_mm);
 const espHasOrder=()=>!!(S.esp&&S.esp.rows.some(r=>r.order_qty>0));
@@ -1043,6 +1113,7 @@ function orderFootHTML(){
   const mainN=mainOrder(),othN=otherOrder(),mainLines=need.filter(l=>!isOther(l)).length;
   return '<div class="sum">'+(mainN?plural(mainN,'bar')+' to order across '+plural(mainLines,'extrusion'):'Nothing on the metal order')+(othN?', plus '+othN+' not on the metal order':'')+'<small>'+(n?done+' of '+need.length+' lines done in ESP':'')+(j.ordered_at?(n?'. ':'')+'Marked ordered by '+esc(j.ordered_by||'')+', '+when(j.ordered_at):'')+'</small></div>'+
     '<button class="btn" data-act="print">Print</button>'+(n?'<button class="btn" data-act="copy">Copy list</button>':'')+
+    (j.source==='vquote'&&j.pick_sent_at?'<button class="btn" data-act="esptick">Tick stock in ESP</button>':'')+
     (j.ordered_at?'<button class="btn" data-act="ordered" data-v="0">Not ordered yet</button>':'<button class="btn pri" data-act="ordered" data-v="1"'+(n?'':' disabled')+'>Mark ordered</button>');
 }
 function refreshOrderRow(l){
@@ -1522,6 +1593,8 @@ document.addEventListener('click',function(ev){
   else if(a==='fulltoggle'){try{localStorage.setItem('wm_saw_full',fullList()?'0':'1')}catch(e){}render(true);const on=$('.g.on');if(fullList()&&on)on.click()}
   else if(a==='tick')tickBar(id);
   else if(a==='chgack')ackChanges();
+  else if(a==='esptick')espTool('stock_tick');
+  else if(a==='espcut')espTool('cut_claim');
   else if(a==='gochg')goChanged();
   else if(a==='cutrow')tickCut(id,+v);
   else if(a==='hold')toggleHold(v);
