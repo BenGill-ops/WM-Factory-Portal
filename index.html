@@ -2828,7 +2828,7 @@ async function confirmDeliveries(list,pageC){
   for(const d of drafts){
     try{
       await DB.patch(d.id,{tentative:false});
-      try{await CDB.addDeliveryNote(d.id,'Confirmed for '+fmtD(d.scheduledDate)+' — client notified'+(d.confirmedDate&&d.confirmedDate!==d.scheduledDate?' (moved from '+fmtD(d.confirmedDate)+')':''));}catch(_){}
+      try{await CDB.addDeliveryNote(d.id,'Confirmed for '+fmtD(d.scheduledDate)+' — released to the client portal'+(d.confirmedDate&&d.confirmedDate!==d.scheduledDate?' (moved from '+fmtD(d.confirmedDate)+')':''));}catch(_){}
     }catch(err){failed.push((d.customer||'#'+d.jobNumber||d.id)+': '+(err&&err.message||err));}
   }
   if(failed.length)alert('Some deliveries could not be confirmed:\n\n'+failed.join('\n'));
