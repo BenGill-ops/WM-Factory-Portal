@@ -325,6 +325,7 @@ button.it:active{background:var(--sunk)}
 .chgbox li.wascut{border-left:6px solid var(--red)}
 .chgbox s{color:var(--muted)}
 .chgact{margin-bottom:14px;align-items:center}
+.chgmore{display:inline-block;margin-top:8px;font-weight:700;font-size:.95rem;padding:6px 2px}
 .chghint{font-size:.85rem;color:var(--muted);font-weight:600}
 .bc.flash{outline:4px solid var(--amber);outline-offset:2px}
 .cuts tr.cdone .sz,.cuts tr.cdone .ang,.cuts tr.cdone .qty,.cuts tr.cdone .itm{opacity:.45}
@@ -566,7 +567,7 @@ function showOutput(title,lead,text,okLabel){
 function busyBox(msg){const ov=document.createElement('div');ov.className='ov';ov.innerHTML='<div class="dlg" role="status"><h2>'+esc(msg)+'</h2><p style="margin:0">This usually takes a few seconds.</p></div>';document.body.appendChild(ov);return function(){ov.remove()}}
 
 // ── state ────────────────────────────────────────────────────────────────────
-const S={stock:null,esp:null,espCut:null,sync:null,section:(function(){try{const v=localStorage.getItem('wm_saw_section');return v==='pick'||v==='cut'?v:null}catch(e){return null}})(),board:[],adding:false,shapes:{},vq:null,waits:[],view:'jobs',jobs:[],showDone:false,job:null,pick:[],bars:[],tab:'pick',filter:'all',grp:null,imp:null,err:'',loading:true,busy:false};
+const S={chgOpen:false,stock:null,esp:null,espCut:null,sync:null,section:(function(){try{const v=localStorage.getItem('wm_saw_section');return v==='pick'||v==='cut'?v:null}catch(e){return null}})(),board:[],adding:false,shapes:{},vq:null,waits:[],view:'jobs',jobs:[],showDone:false,job:null,pick:[],bars:[],tab:'pick',filter:'all',grp:null,imp:null,err:'',loading:true,busy:false};
 const fullList=()=>{try{return localStorage.getItem('wm_saw_full')!=='0'}catch(e){return true}};
 const pending={};   // line id -> timer, so quick taps on − / + save once
 let lastTouch=0;
@@ -677,7 +678,7 @@ async function openJob(id,quiet){
     const grew=quiet&&j&&j[0]&&((j[0].change_log||[]).length>((S.job&&S.job.change_log)||[]).length);
     if(j&&j[0])S.job=j[0];S.pick=pick;S.bars=bars;S.loading=false;S.err='';
     if(grew)toast('Sizes changed in vQuote. This sheet has been updated. Check the red box at the top.',true);
-    if(!quiet){S.esp=null;S.espCut=null}
+    if(!quiet){S.esp=null;S.espCut=null;S.chgOpen=false}
     loadEsp(id);loadStock();
     if(!quiet){S.vq=null;if(isSup()&&S.job.quote_num&&/^\d+$/.test(S.job.quote_num))rest('vquote_cutplans?quote_num=eq.'+S.job.quote_num+'&select=quote_num,quote_vers,bar_count,synced_at').then(r=>{if(r&&r[0]&&S.job&&String(S.job.quote_num)===String(r[0].quote_num)){S.vq=r[0];if(vqNewer())render(true)}}).catch(()=>{})}
     if(!quiet)S.tab=S.section==='cut'?'cut':(isSup()&&pick.length&&S.job.pick_sent_at?'order':'pick');
@@ -1222,10 +1223,12 @@ function changeNote(){
   const open=openChanges();if(!open.length)return'';
   return open.slice().reverse().map(e=>{
     const ch=e.changes||[],bars=e.bars||[],cut=ch.reduce((a,c)=>a+(c.cut||0),0),n=ch.reduce((a,c)=>a+(c.qty||1),0);
-    const more=ch.length>14?ch.length-14:0;
+    // a long list would push the cut sheet off the screen: show the first few, the rest on request
+    const show=S.chgOpen?ch.length:Math.min(ch.length,3),more=ch.length-show;
     return '<div class="chgbox" role="alert"><div class="chgh"><b>Sizes changed in vQuote</b><span>'+esc(when(e.at))+(e.from_vers!==e.to_vers?', version '+esc(e.from_vers||'?')+' → '+esc(e.to_vers||'?'):'')+'</span></div>'+
       '<p>This cut sheet has been updated to the new sizes. '+plural(n,'piece')+' changed'+(cut?', <b>'+cut+' already cut at the old size</b>':', none of them cut yet')+'.</p>'+
-      '<ul>'+ch.slice(0,14).map(changeLine).join('')+(more?'<li>and '+more+' more, marked on the bars below</li>':'')+'</ul>'+
+      '<ul>'+ch.slice(0,show).map(changeLine).join('')+'</ul>'+
+      (ch.length>3?'<button class="link chgmore" data-act="chgmore">'+(S.chgOpen?'Show fewer':'Show all '+ch.length+' changes')+'</button>':'')+
       (bars.length?'<p class="chgbars"><b>Bars needed:</b> '+bars.map(b=>'<span class="num">'+esc(b.extrusion)+' '+mm(b.len)+' mm: '+b.was+' → '+b.now+'</span>').join(', ')+'</p>':'')+
       '</div>'}).join('')+
     '<div class="rowx chgact">'+(S.tab==='cut'&&firstChangedBar()?'<button class="btn" data-act="gochg">Show the first changed cut</button>':'')+
@@ -1593,6 +1596,7 @@ document.addEventListener('click',function(ev){
   else if(a==='fulltoggle'){try{localStorage.setItem('wm_saw_full',fullList()?'0':'1')}catch(e){}render(true);const on=$('.g.on');if(fullList()&&on)on.click()}
   else if(a==='tick')tickBar(id);
   else if(a==='chgack')ackChanges();
+  else if(a==='chgmore'){S.chgOpen=!S.chgOpen;render(true)}
   else if(a==='esptick')espTool('stock_tick');
   else if(a==='espcut')espTool('cut_claim');
   else if(a==='gochg')goChanged();
