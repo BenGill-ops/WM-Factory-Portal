@@ -531,3 +531,12 @@ create trigger saw_pick_line_stocked before insert on public.saw_pick_lines
 --   COALESCE(( SELECT count(*) > 0 AND bool_and(e.do_not_order OR e.in_stock >= e.bars
 --       OR (e.order_qty > 0 AND e.order_sent_qty >= e.order_qty AND e.in_stock + GREATEST(e.on_order, e.order_qty) >= e.bars))
 --     FROM esp_supply_lines e WHERE e.esp_oid = p.esp_oid AND e.bars > 0), false) AS metal_sorted
+
+-- ESP tool requests (3/12/2026). The portal asks the always-on office computer to run the stock tick
+-- or the Cut claim for a quote (dry run or for real); esp-refresh-watch.ps1 runs it and sends back
+-- what the tool printed. Table esp_write_requests (kind, quote_num, apply, auto, requested_by,
+-- requested_at, started_at, done_at, outcome, output): staff read, supervisors insert.
+-- Trigger saw_queue_cut_claim on saw_bars queues an automatic Cut claim when cuts are ticked on a
+-- job in Production; it only acts while app_config 'cut_claim_auto' = 'on' (default 'off').
+-- Also app_config 'sync_last' = {host, at, problems}, written by every sync.
+-- Full SQL: Supabase migration "esp_write_requests".
