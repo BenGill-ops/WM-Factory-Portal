@@ -288,6 +288,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
 /* ── item summary and items on hold ── */
 .cutwrap{overflow:hidden;display:flex;flex-direction:column}
+/* notes above the cut sheet may be long: they scroll on their own and never take more than 40% of the height */
+.cutnotes{flex:none;padding:12px 16px 0;max-height:40vh;overflow:auto;-webkit-overflow-scrolling:touch}
+#espcut{flex:none}
 .cutwrap .cut{flex:1;min-height:0;height:auto}
 .items{flex:none;background:var(--surface);border-bottom:2px solid var(--line);padding:10px 16px}
 .ihead{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
@@ -936,7 +939,7 @@ function jobHTML(){
   if(!S.bars.length)return h+'<div class="main"><div class="empty"><b>No cutting plan loaded for this job</b>The office adds it by dropping the Optimised Cutting Plan PDF on the Saw Bench page.</div></div>';
   const open=g=>g.bars.some(b=>isOpenBar(b));
   if(!S.grp||!gs.find(g=>g.key===S.grp))S.grp=(gs.find(open)||gs[0]).key;
-  h+='<div class="main cutwrap">'+(vqNote()||changeNote()?'<div style="padding:12px 16px 0">'+vqNote()+changeNote()+'</div>':'')+'<div id="espcut">'+espCutHTML()+'</div>'+itemsHTML()+'<div class="cut"><nav class="rail'+(hasPics()?'':' nopic')+'" aria-label="Extrusions">'+gs.map(railBtn).join('')+'</nav><div class="bars" id="bars">'+barsHTML(gs)+'</div></div></div>';
+  h+='<div class="main cutwrap">'+(vqNote()||changeNote()?'<div class="cutnotes">'+vqNote()+changeNote()+'</div>':'')+'<div id="espcut">'+espCutHTML()+'</div>'+itemsHTML()+'<div class="cut"><nav class="rail'+(hasPics()?'':' nopic')+'" aria-label="Extrusions">'+gs.map(railBtn).join('')+'</nav><div class="bars" id="bars">'+barsHTML(gs)+'</div></div></div>';
   return h;
 }
 function pickRow(l,mf){
