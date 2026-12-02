@@ -288,8 +288,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
 /* ── item summary and items on hold ── */
 .cutwrap{overflow:hidden;display:flex;flex-direction:column}
-/* notes above the cut sheet may be long: they scroll on their own and never take more than 40% of the height */
-.cutnotes{flex:none;padding:12px 16px 0;max-height:40vh;overflow:auto;-webkit-overflow-scrolling:touch}
+/* notes above the cut sheet may be long: they scroll on their own and never take more than about a third of the height */
+.cutnotes{flex:none;padding:12px 16px 0;max-height:34vh;overflow:auto;-webkit-overflow-scrolling:touch}
 #espcut{flex:none}
 .cutwrap .cut{flex:1;min-height:0;height:auto}
 .items{flex:none;background:var(--surface);border-bottom:2px solid var(--line);padding:10px 16px}
@@ -355,7 +355,10 @@ button.it:active{background:var(--sunk)}
 .dlg .rowx{justify-content:flex-end}
 .dlg.wide{max-width:980px}
 pre.out{margin:0;max-height:56vh;overflow:auto;background:#16181c;color:#e8eaed;padding:14px 16px;border-radius:10px;font:13px/1.5 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;white-space:pre;tab-size:4}
-.espcut{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:8px 16px 0;font-size:.9rem;font-weight:600;color:var(--muted)}
+.espcut{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:10px 16px 0;font-size:.9rem;font-weight:600;color:var(--muted)}
+.espcut .ecl,.espcut .ecr{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.espcut .ecr{margin-left:auto}
+.cutnotes .chgbox:last-child{margin-bottom:2px}
 .espcut.bad span{color:var(--red)}
 #espcut:empty{display:none}
 .pdf{position:fixed;inset:0;background:#3a3d39;z-index:60;display:flex;flex-direction:column}
@@ -939,7 +942,7 @@ function jobHTML(){
   if(!S.bars.length)return h+'<div class="main"><div class="empty"><b>No cutting plan loaded for this job</b>The office adds it by dropping the Optimised Cutting Plan PDF on the Saw Bench page.</div></div>';
   const open=g=>g.bars.some(b=>isOpenBar(b));
   if(!S.grp||!gs.find(g=>g.key===S.grp))S.grp=(gs.find(open)||gs[0]).key;
-  h+='<div class="main cutwrap">'+(vqNote()||changeNote()?'<div class="cutnotes">'+vqNote()+changeNote()+'</div>':'')+'<div id="espcut">'+espCutHTML()+'</div>'+itemsHTML()+'<div class="cut"><nav class="rail'+(hasPics()?'':' nopic')+'" aria-label="Extrusions">'+gs.map(railBtn).join('')+'</nav><div class="bars" id="bars">'+barsHTML(gs)+'</div></div></div>';
+  h+='<div class="main cutwrap">'+(vqNote()||changeBoxes()?'<div class="cutnotes">'+vqNote()+changeBoxes()+'</div>':'')+'<div id="espcut">'+espCutHTML()+'</div>'+itemsHTML()+'<div class="cut"><nav class="rail'+(hasPics()?'':' nopic')+'" aria-label="Extrusions">'+gs.map(railBtn).join('')+'</nav><div class="bars" id="bars">'+barsHTML(gs)+'</div></div></div>';
   return h;
 }
 function pickRow(l,mf){
@@ -1049,14 +1052,15 @@ async function espTool(kind){
 }
 // the latest Cut claim for this quote, for the line on the cut sheet
 function espCutHTML(){
-  const j=S.job;if(!j||j.source!=='vquote')return'';
-  const r=S.espCut;let t='',cls='';
+  const j=S.job;if(!j)return'';
+  const r=j.source==='vquote'?S.espCut:null;let t='',cls='';
   if(r&&!r.done_at)t='Sending cuts to ESP…';
   else if(r&&r.outcome==='done')t='Cut in ESP updated '+when(r.done_at);
   else if(r&&r.outcome==='nothing')t='ESP matched the cut sheet '+when(r.done_at);
   else if(r&&(r.outcome==='refused'||r.outcome==='failed'||r.outcome==='expired')){const m=/(REFUSED|FAILED): ([^\r\n]*)/.exec(r.output||'');t='ESP not updated '+when(r.done_at)+(m?': '+m[2]:'');cls=' bad'}
-  if(!t&&!isSup())return'';
-  return '<div class="espcut'+cls+'">'+(t?'<span>'+esc(t)+'</span>':'<span>Cuts have not been sent to ESP yet.</span>')+(isSup()?'<button class="btn" data-act="espcut">Update Cut in ESP</button>':'')+'</div>';
+  const acts=changeActions();
+  if(!t&&!isSup()&&!acts)return'';
+  return '<div class="espcut'+cls+'"><div class="ecl">'+acts+'</div><div class="ecr">'+(t?'<span>'+esc(t)+'</span>':isSup()?'<span>Cuts have not been sent to ESP yet.</span>':'')+(isSup()?'<button class="btn" data-act="espcut">Update Cut in ESP</button>':'')+'</div></div>';
 }
 const espFor=l=>S.esp&&S.esp.rows.find(r=>r.extrusion===l.extrusion&&+r.bar_length_mm===+l.bar_length_mm);
 const espHasOrder=()=>!!(S.esp&&S.esp.rows.some(r=>r.order_qty>0));
@@ -1222,7 +1226,15 @@ function changeLine(c){
   if(c.cut>0)t+=' <span class="tag red">'+(c.cut>1?c.cut+' already cut':'Already cut')+' at '+mm(c.was)+'. Recut or reorder.</span>';
   return '<li'+(c.cut>0?' class="wascut"':'')+'>'+t+'</li>';
 }
-function changeNote(){
+// The red box(es), and separately the buttons that go with them, so the buttons can sit outside
+// the scrolling notes area on the cut sheet and never get clipped.
+const changeNote=()=>changeBoxes()+(openChanges().length?'<div class="rowx chgact">'+changeActions()+'</div>':'');
+function changeActions(){
+  if(!openChanges().length)return'';
+  return (S.tab==='cut'&&firstChangedBar()?'<button class="btn" data-act="gochg">Show the first changed cut</button>':'')+
+    (isSup()?'<button class="btn pri" data-act="chgack">Mark as dealt with</button>':'<span class="chghint">A supervisor clears this once it is sorted.</span>');
+}
+function changeBoxes(){
   const open=openChanges();if(!open.length)return'';
   return open.slice().reverse().map(e=>{
     const ch=e.changes||[],bars=e.bars||[],cut=ch.reduce((a,c)=>a+(c.cut||0),0),n=ch.reduce((a,c)=>a+(c.qty||1),0);
@@ -1233,9 +1245,7 @@ function changeNote(){
       '<ul>'+ch.slice(0,show).map(changeLine).join('')+'</ul>'+
       (ch.length>3?'<button class="link chgmore" data-act="chgmore">'+(S.chgOpen?'Show fewer':'Show all '+ch.length+' changes')+'</button>':'')+
       (bars.length?'<p class="chgbars"><b>Bars needed:</b> '+bars.map(b=>'<span class="num">'+esc(b.extrusion)+' '+mm(b.len)+' mm: '+b.was+' → '+b.now+'</span>').join(', ')+'</p>':'')+
-      '</div>'}).join('')+
-    '<div class="rowx chgact">'+(S.tab==='cut'&&firstChangedBar()?'<button class="btn" data-act="gochg">Show the first changed cut</button>':'')+
-      (isSup()?'<button class="btn pri" data-act="chgack">Mark as dealt with</button>':'<span class="chghint">A supervisor clears this once it is sorted.</span>')+'</div>';
+      '</div>'}).join('');
 }
 async function ackChanges(){
   const j=S.job;if(!j||!isSup())return;
