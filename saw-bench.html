@@ -71,12 +71,18 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .otable .stg{display:flex;gap:6px;margin-top:3px;font-size:.75rem}
 
 /* ── home: one tile per stage ── */
-.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;min-height:min(70vh,640px)}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;min-height:min(50vh,470px)}
 @media (max-width:700px){.tiles{grid-template-columns:minmax(0,1fr)}}
 .tile{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:28px;border-radius:20px;background:var(--surface);border:3px solid var(--line);min-height:300px}
 .tile:active{border-color:var(--green)}
 .tile.tpick{border-top:14px solid #3b6ea5}
 .tile.tcut{border-top:14px solid var(--green)}
+.tiles.small{min-height:0;margin-top:18px}
+.tiles.small .tile{min-height:0;padding:20px 28px}
+.tiles.small .tname{font-size:2.6rem}
+.tiles.small .tcount{font-size:3.4rem;padding-top:12px}
+.tile.tscreen{border-top:14px solid #6a7480}
+.tile.treveal{border-top:14px solid #a0703a}
 .tstage{font-size:.95rem;font-weight:700;color:var(--muted)}
 .tname{font-size:4rem;font-weight:800;line-height:1.05}
 .tblurb{color:var(--muted);font-size:1rem;max-width:32ch;margin-top:6px}
@@ -585,7 +591,7 @@ function showOutput(title,lead,text,okLabel){
 function busyBox(msg){const ov=document.createElement('div');ov.className='ov';ov.innerHTML='<div class="dlg" role="status"><h2>'+esc(msg)+'</h2><p style="margin:0">This usually takes a few seconds.</p></div>';document.body.appendChild(ov);return function(){ov.remove()}}
 
 // ── state ────────────────────────────────────────────────────────────────────
-const S={chgOpen:false,stock:null,esp:null,espCut:null,sync:null,section:(function(){try{const v=localStorage.getItem('wm_saw_section');return v==='pick'||v==='cut'?v:null}catch(e){return null}})(),board:[],adding:false,shapes:{},vq:null,waits:[],view:'jobs',jobs:[],showDone:false,job:null,pick:[],bars:[],tab:'pick',filter:'all',grp:null,imp:null,err:'',loading:true,busy:false};
+const S={chgOpen:false,stock:null,esp:null,espCut:null,sync:null,section:(function(){try{const v=localStorage.getItem('wm_saw_section');return v==='pick'||v==='cut'||v==='screen'||v==='reveal'?v:null}catch(e){return null}})(),board:[],adding:false,shapes:{},vq:null,waits:[],view:'jobs',jobs:[],showDone:false,job:null,pick:[],bars:[],tab:'pick',filter:'all',grp:null,imp:null,err:'',loading:true,busy:false};
 const fullList=()=>{try{return localStorage.getItem('wm_saw_full')!=='0'}catch(e){return true}};
 const pending={};   // line id -> timer, so quick taps on − / + save once
 let lastTouch=0;
@@ -655,11 +661,39 @@ async function syncPoll(){
 // Cut   = ESP jobs in Production whose "Cut" heading isn't finished yet.
 // Plus, in either list, any job the office added to it by hand.
 const SEC={pick:{name:'Pick',stage:'Pre-production',blurb:'Walk the stock, count what is there, send the shortages to the office.'},
-           cut:{name:'Cut',stage:'Production',blurb:'The cutting plan for each job, ticked off cut by cut.'}};
+           cut:{name:'Cut',stage:'Production',blurb:'The cutting plan for each job, ticked off cut by cut.'},
+           // Flyscreens and reveals are cut on another saw by someone else, so each has its own list and its own sheet.
+           screen:{name:'Flyscreens',stage:'Production',blurb:'Flyscreen and flydoor frames, on their own cut sheet.'},
+           reveal:{name:'Reveals',stage:'Production',blurb:'Reveal timber, laid out on 5.4 m lengths.'}};
+const SECTITLE={pick:'Pick sheets',cut:'Cut sheets',screen:'Flyscreen cut sheets',reveal:'Reveal cut sheets'};
+const SHEETNAME={main:'Cut sheet',screen:'Flyscreen cut sheet',reveal:'Reveal cut sheet'};
+const isCut=()=>S.section==='cut'||S.section==='screen'||S.section==='reveal';
+const sheetOf=sec=>{const s=sec||S.section;return s==='screen'?'screen':s==='reveal'?'reveal':'main'};
+// Which cut sheet a bar belongs to. The database has the same rule (saw_bar_class).
+function barClass(b){
+  const e=b.extrusion||'',d=b.description||'';
+  if(/^FJ |REVEAL/i.test(e)||/reveal|primed pine/i.test(d))return 'reveal';
+  if(/fly ?screen|fly ?door/i.test(d))return 'screen';
+  return 'main';
+}
 const espDone=(std,claimed)=>std>0&&claimed>=std;
 function sectionRows(sec){
   const byId={};S.jobs.forEach(j=>{byId[j.id]=j});
   const used=new Set(),rows=[];
+  if(sec==='screen'||sec==='reveal'){
+    // Production jobs with flyscreen (or reveal) bars still to cut. Before a job's sheet has been
+    // opened the count comes from vQuote's plan; after that, from the ticks.
+    const left=j=>j.status!=='Done'&&j[sec+'_total']>0&&j[sec+'_done']<j[sec+'_total'];
+    S.board.forEach(b=>{
+      const j=b.saw_job_id?byId[b.saw_job_id]:null;
+      if(b.stage!==3||(j&&used.has(j.id)))return;
+      if(!(j?left(j):b['vq_'+sec+'_bars']>0))return;
+      if(j)used.add(j.id);
+      rows.push({esp:b,job:j});
+    });
+    S.jobs.forEach(j=>{if(!used.has(j.id)&&j.pin_cut&&left(j))rows.push({esp:null,job:j})});
+    return rows;
+  }
   S.board.forEach(b=>{
     const j=b.saw_job_id?byId[b.saw_job_id]:null;
     if(j&&used.has(j.id))return;
@@ -687,19 +721,21 @@ async function openRow(jobId,quote,jobNumber){
   }catch(e){S.busy=false;toast(e.status===401||e.status===403?'Sign in again to open this job.':'Could not open the job. Check the Wi-Fi.',true)}
 }
 async function openJob(id,quiet){
-  if(!quiet){S.view='job';S.job=S.jobs.find(j=>j.id===id)||{id:id};S.pick=[];S.bars=[];S.loading=true;S.grp=null;S.item=null;S.filter='all';render()}
+  if(!quiet){S.view='job';S.job=S.jobs.find(j=>j.id===id)||{id:id};S.pick=[];S.bars=[];S.allBars=[];S.loading=true;S.grp=null;S.item=null;S.filter='all';render()}
   try{
     const[j,pick,bars]=await Promise.all([rest('saw_job_summary?id=eq.'+id),restAll('saw_pick_lines?job_id=eq.'+id+'&order=sort_order'),restAll('saw_bars?job_id=eq.'+id+'&order=sort_order')]);
     if(S.view!=='job'||!S.job||S.job.id!==id)return;
     if(quiet&&(Object.keys(pending).length||Date.now()-lastTouch<8000))return;
-    const same=quiet&&JSON.stringify([j&&j[0],pick,bars])===JSON.stringify([S.job,S.pick,S.bars]);
+    const same=quiet&&JSON.stringify([j&&j[0],pick,bars])===JSON.stringify([S.job,S.pick,S.allBars]);
     const grew=quiet&&j&&j[0]&&((j[0].change_log||[]).length>((S.job&&S.job.change_log)||[]).length);
-    if(j&&j[0])S.job=j[0];S.pick=pick;S.bars=bars;S.loading=false;S.err='';
+    if(j&&j[0])S.job=j[0];S.pick=pick;S.allBars=bars;
+    // a cut sheet holds only its own bars; the pick sheet counts them all
+    S.bars=isCut()?bars.filter(b=>barClass(b)===sheetOf()):bars;S.loading=false;S.err='';
     if(grew)toast('Sizes changed in vQuote. This sheet has been updated. Check the red box at the top.',true);
     if(!quiet){S.esp=null;S.espCut=null;S.chgOpen=false}
     loadEsp(id);loadStock();
     if(!quiet){S.vq=null;if(isSup()&&S.job.quote_num&&/^\d+$/.test(S.job.quote_num))rest('vquote_cutplans?quote_num=eq.'+S.job.quote_num+'&select=quote_num,quote_vers,bar_count,synced_at').then(r=>{if(r&&r[0]&&S.job&&String(S.job.quote_num)===String(r[0].quote_num)){S.vq=r[0];if(vqNewer())render(true)}}).catch(()=>{})}
-    if(!quiet)S.tab=S.section==='cut'?'cut':(isSup()&&pick.length&&S.job.pick_sent_at?'order':'pick');
+    if(!quiet)S.tab=isCut()?'cut':(isSup()&&pick.length&&S.job.pick_sent_at?'order':'pick');
     if(!same)render(true);
     loadShapes();
   }catch(e){if(!quiet){S.loading=false;S.err=(e.status===401||e.status===403)?'signin':'Could not load this job. Check the Wi-Fi.';render()}}
@@ -832,7 +868,7 @@ async function doLogin(){
 function jobsHTML(){
   const sec=S.section;
   let h='<div class="top">'+(sec?'<button class="tbtn" data-act="home" aria-label="Back to Pick and Cut">'+ICON.back+'</button>':'')+
-    '<div class="grow"><h1>'+(sec?SEC[sec].name+' sheets':'Saw Bench')+'</h1><div class="sub">'+(sec?SEC[sec].stage+' jobs':esc(me().name||''))+'</div></div>'+
+    '<div class="grow"><h1>'+(sec?SECTITLE[sec]:'Saw Bench')+'</h1><div class="sub">'+(sec?SEC[sec].stage+' jobs':esc(me().name||''))+'</div></div>'+
     '<button class="tbtn'+(syncBusy()?' busy':'')+'" data-act="reload" id="syncbtn">'+ICON.refresh+'<span>Refresh</span></button>'+
     (inFrame?'<a class="tbtn" href="saw-bench.html" target="_blank" rel="noopener" style="text-decoration:none">Full screen</a>':'<button class="tbtn" data-act="signout">Sign out</button>')+'</div>';
   h+='<div class="main"><div class="pad">';
@@ -842,7 +878,7 @@ function jobsHTML(){
     const tile=k=>{const rows=sectionRows(k).filter(r=>!(r.job&&r.job.status==='Done')),n=k==='pick'?rows.filter(r=>!rowWaiting(r)).length:rows.length,w=k==='pick'?rows.length-n:0;
       return '<button class="tile t'+k+'" data-act="section" data-v="'+k+'"><span class="tstage">'+SEC[k].stage+'</span><span class="tname">'+SEC[k].name+'</span><span class="tblurb">'+SEC[k].blurb+'</span>'+
         '<span class="tcount num">'+(S.loading&&!S.board.length&&!S.jobs.length?'…':n)+'</span><span class="tlabel">'+(k==='pick'?(n===1?'job to pick':'jobs to pick')+(w?' &nbsp; '+w+' with the office':''):(n===1?'job to cut':'jobs to cut'))+'</span></button>'};
-    return h+'<div class="tiles">'+tile('pick')+tile('cut')+'</div></div></div>';
+    return h+'<div class="tiles">'+tile('pick')+tile('cut')+'</div><div class="tiles small">'+tile('screen')+tile('reveal')+'</div></div></div>';
   }
   if(isSup()){
     if(S.imp)h+=impHTML();
@@ -893,9 +929,9 @@ function pastHTML(){
   const on=new Set(sectionRows('cut').map(r=>r.job&&r.job.id)),byJob={};
   S.board.forEach(b=>{if(b.saw_job_id&&!byJob[b.saw_job_id])byJob[b.saw_job_id]=b});
   const q=(S.pastQ||'').trim().toLowerCase();
-  let rows=S.jobs.filter(j=>!on.has(j.id)&&j.bars_total>0).map(j=>({esp:byJob[j.id]||null,job:j,past:true}));
+  let rows=S.jobs.filter(j=>!on.has(j.id)&&j.main_total>0).map(j=>({esp:byJob[j.id]||null,job:j,past:true}));
   // a job still in Pre-production has not reached the saw yet, so it is not a past sheet (unless something on it is already cut)
-  rows=rows.filter(r=>!(r.esp&&r.esp.stage<3&&!(r.job.bars_done>0)));
+  rows=rows.filter(r=>!(r.esp&&r.esp.stage<3&&!(r.job.main_done>0)));
   if(q)rows=rows.filter(r=>{const b=r.esp,j=r.job;return [b&&b.job_number,j.job_number,j.quote_num,b&&b.quote_code,b&&b.customer,b&&b.title,j.title,j.customer].some(x=>x!=null&&String(x).toLowerCase().includes(q))});
   const n=rows.length,max=q?20:5;
   if(!n)return '<div class="empty" style="padding:18px">'+(q?'<b>No past cut sheet matches that</b>Check the number, or ask the office to add the job by hand.':'<b>No past cut sheets yet</b>Jobs show here once they leave the cut list.')+'</div>';
@@ -907,7 +943,7 @@ function rowCard(sec,r){
   let tags='',stats='',meter='';
   if(j&&j.status==='Done')tags+='<span class="tag">Finished</span> ';
   if(!b&&j&&j.status!=='Done'&&!r.past)tags+='<span class="tag">Added by hand</span> ';
-  if(r.past)tags+=j.bars_done>=j.bars_total?'<span class="tag green">Fully cut</span> ':'<span class="tag">Off the cut list</span> ';
+  if(r.past)tags+=j.main_done>=j.main_total?'<span class="tag green">Fully cut</span> ':'<span class="tag">Off the cut list</span> ';
   if(b&&b.due_date)tags+='<span class="tag">Due '+esc(shortDate(b.due_date))+'</span> ';
   if(j&&j.changes_open>0&&j.status!=='Done')tags+='<span class="tag red">Sizes changed in vQuote</span> ';
   if(!j&&b&&!(b.vq_bars>0))tags+='<span class="tag amber">Sheets not copied from vQuote yet</span> ';
@@ -917,10 +953,11 @@ function rowCard(sec,r){
     if(b&&espDone(b.arrived_std,b.arrived_claimed))tags+='<span class="tag green">Metal arrived</span> ';
     stats=j?'<div><b class="num">'+j.pick_counted+'/'+j.pick_total+'</b><span>lines counted</span></div>':'<div><b>–</b><span>not started</span></div>';
   }else{
-    if(b&&b.arrived_std>0&&!espDone(b.arrived_std,b.arrived_claimed))tags+='<span class="tag amber">Metal not marked arrived in ESP</span> ';
+    const T=sheetOf(sec),tot=j?j[T+'_total']:0,dn=j?j[T+'_done']:0;
+    if(T==='main'&&b&&b.arrived_std>0&&!espDone(b.arrived_std,b.arrived_claimed))tags+='<span class="tag amber">Metal not marked arrived in ESP</span> ';
     if(j&&(j.held_items||[]).length)tags+='<span class="tag amber">'+plural(j.held_items.length,'item')+' on hold</span> ';
-    const pct=j&&j.bars_total?Math.round(100*j.bars_done/j.bars_total):0;
-    stats=j?'<div><b class="num">'+j.bars_done+'/'+j.bars_total+'</b><span>bars cut</span></div>':'<div><b>–</b><span>not started</span></div>';
+    const pct=tot?Math.round(100*dn/tot):0;
+    stats=j?'<div><b class="num">'+dn+'/'+tot+'</b><span>'+(T==='reveal'?'lengths cut':'bars cut')+'</span></div>':'<div><b>–</b><span>not started</span></div>';
     meter='<div class="meter" role="img" aria-label="'+pct+'% cut"><i style="width:'+pct+'%"></i></div>';
   }
   return '<button class="job" data-act="openrow" data-id="'+(j?j.id:'')+'" data-q="'+esc(quote)+'" data-jn="'+esc(jobNo)+'"><div style="min-width:0"><div class="q num">'+(jobNo?'Job '+esc(jobNo):'Quote '+esc(quote))+'</div>'+
@@ -954,13 +991,13 @@ function jobHTML(){
   let h='<div class="top"><button class="tbtn" data-act="back" aria-label="Back to jobs">'+ICON.back+'</button>'+
     '<div class="grow"><h1><span class="num">'+esc(j.quote_num||j.job_number||'')+'</span> '+esc(j.title||j.customer||'')+'</h1>'+
     '<div class="sub">'+(j.quote_version?'Ver '+esc(j.quote_version):'')+(j.job_number?'  Job '+esc(j.job_number):'')+(j.status==='Done'?'  Finished':'')+'</div></div>'+
-    (S.section==='cut'?'<span class="secname">Cut sheet<small class="num" id="tcut">'+bc.done+' of '+bc.total+' bars</small></span>'
+    (isCut()?'<span class="secname">'+SHEETNAME[sheetOf()]+'<small class="num" id="tcut">'+bc.done+' of '+bc.total+' bars</small></span>'
       :'<div class="tabs" role="tablist"><button class="tab'+(S.tab==='pick'?' on':'')+'" role="tab" aria-selected="'+(S.tab==='pick')+'" data-act="tab" data-v="pick">Pick<small class="num" id="tpick">'+counted+' of '+S.pick.length+'</small></button>'+
         (isSup()&&S.pick.length?'<button class="tab'+(S.tab==='order'?' on':'')+'" role="tab" aria-selected="'+(S.tab==='order')+'" data-act="tab" data-v="order">Order<small class="num" id="tord">'+mainOrder()+' bars</small></button>':'')+'</div>')+
     '<button class="tbtn" data-act="sheets" aria-label="Sheets and job options">'+ICON.doc+'</button></div>';
   if(S.loading)return h+'<div class="main"><div class="empty">Loading…</div></div>';
   if(S.err)return h+'<div class="main"><div class="pad"><div class="note red">'+esc(S.err)+'</div></div></div>';
-  if(S.section==='cut')S.tab='cut';else if(S.tab==='cut'||(S.tab==='order'&&!(isSup()&&S.pick.length)))S.tab='pick';
+  if(isCut())S.tab='cut';else if(S.tab==='cut'||(S.tab==='order'&&!(isSup()&&S.pick.length)))S.tab='pick';
   if(S.tab==='order')return h+orderTabHTML();
   if(S.tab==='pick'){
     if(!S.pick.length)return h+'<div class="main"><div class="empty"><b>No pick sheet loaded for this job</b>The office adds it by dropping the Extrusion Bar Summary PDF on the Saw Bench page.</div></div>';
@@ -978,7 +1015,7 @@ function jobHTML(){
   if(S.item&&!S.bars.some(b=>b.cuts.some(c=>c.item===S.item)))S.item=null;
   const open=g=>g.bars.some(b=>openB(b));
   if(!S.grp||!gs.find(g=>g.key===S.grp))S.grp=(gs.find(open)||gs[0]).key;
-  h+='<div class="main cutwrap">'+(vqNote()||changeBoxes()?'<div class="cutnotes">'+vqNote()+changeBoxes()+'</div>':'')+'<div id="espcut">'+espCutHTML()+'</div>'+itemsHTML()+'<div class="cut"><nav class="rail'+(hasPics()?'':' nopic')+'" aria-label="Extrusions">'+gs.map(railBtn).join('')+'</nav><div class="bars" id="bars">'+barsHTML(gs)+'</div></div></div>';
+  h+='<div class="main cutwrap">'+(vqNote()||changeBoxes()?'<div class="cutnotes">'+vqNote()+changeBoxes()+'</div>':'')+'<div id="espcut">'+(sheetOf()==='main'?espCutHTML():'')+'</div>'+itemsHTML()+'<div class="cut"><nav class="rail'+(hasPics()?'':' nopic')+'" aria-label="Extrusions">'+gs.map(railBtn).join('')+'</nav><div class="bars" id="bars">'+barsHTML(gs)+'</div></div></div>';
   return h;
 }
 function pickRow(l,mf){
@@ -1039,7 +1076,7 @@ async function loadEsp(id){
     const rows=await rest('saw_esp_supply?quote_code=eq.'+q+'&order=extrusion,bar_length_mm');
     if(!S.job||S.job.id!==id)return;
     try{const c=await rest('esp_write_requests?quote_num=eq.'+q+'&kind=eq.cut_claim&apply=is.true&order=id.desc&limit=1&select=id,done_at,outcome,output,auto');
-      const nc=(c&&c[0])||null;if(JSON.stringify(nc)!==JSON.stringify(S.espCut)){S.espCut=nc;const el=$('#espcut');if(el)el.innerHTML=espCutHTML()}}catch(e){}
+      const nc=(c&&c[0])||null;if(JSON.stringify(nc)!==JSON.stringify(S.espCut)){S.espCut=nc;const el=$('#espcut');if(el&&sheetOf()==='main')el.innerHTML=espCutHTML()}}catch(e){}
     const jobs=[...new Set((rows||[]).map(r=>r.esp_oid))];
     const next=!rows||!rows.length?null:{rows:jobs.length>1?[]:rows,multi:jobs.length>1,at:rows.reduce((a,r)=>r.synced_at>a?r.synced_at:a,'')};
     const changed=JSON.stringify(next)!==JSON.stringify(S.esp);S.esp=next;
@@ -1471,13 +1508,13 @@ function sheetsDialog(){
     (j.source==='vquote'?'Loaded straight from vQuote, as copied '+when(j.vq_synced_at)+'.':(j.pick_report_at?'Pick sheet printed '+esc(j.pick_report_at)+'. ':'')+(j.cut_report_at?'Cutting plan printed '+esc(j.cut_report_at)+'.':''))+'</p><div style="display:grid;gap:10px">'+
     (j.pick_pdf?'<button class="btn" data-x="pick">View the pick sheet PDF</button>':'')+(j.cut_pdf?'<button class="btn" data-x="cut">View the cutting plan PDF</button>':'')+
     (isSup()&&j.quote_num?'<button class="btn" data-x="vq">Update the sheets from vQuote</button>':'')+
-    (isSup()&&S.section&&j[S.section==='cut'?'pin_cut':'pin_pick']?'<button class="btn" data-x="unpin">Take it off the '+SEC[S.section].name+' list</button>':'')+
-    (j.status==='Done'?'<button class="btn" data-x="reopen">Put back on the lists</button>':(S.section==='cut'||isSup()?'<button class="btn" data-x="finish">Finish job (cutting is done)</button>':''))+
+    (isSup()&&S.section&&j[isCut()?'pin_cut':'pin_pick']?'<button class="btn" data-x="unpin">Take it off the '+SEC[S.section].name+' list</button>':'')+
+    (j.status==='Done'?'<button class="btn" data-x="reopen">Put back on the lists</button>':(isCut()||isSup()?'<button class="btn" data-x="finish">Finish job (cutting is done)</button>':''))+
     (isMgr()?'<button class="btn" style="color:var(--red)" data-x="del">Delete this job</button>':'')+'<button class="btn pri" data-x="close">Close</button></div></div>';
   ov.addEventListener('click',async ev=>{
     const b=ev.target.closest('[data-x]');if(!b&&ev.target!==ov)return;const x=b?b.dataset.x:'close';ov.remove();
     if(x==='vq')vqUpdate();
-    if(x==='unpin'){const k=S.section==='cut'?'pin_cut':'pin_pick',p={};p[k]=false;try{await rest('saw_jobs?id=eq.'+j.id,Object.assign({method:'PATCH',body:JSON.stringify(p)},QUIET));S.view='jobs';S.job=null;loadJobs()}catch(e){toast(failMsg(e),true)}}
+    if(x==='unpin'){const k=isCut()?'pin_cut':'pin_pick',p={};p[k]=false;try{await rest('saw_jobs?id=eq.'+j.id,Object.assign({method:'PATCH',body:JSON.stringify(p)},QUIET));S.view='jobs';S.job=null;loadJobs()}catch(e){toast(failMsg(e),true)}}
     if(x==='pick')viewPdf(j.pick_pdf,'Pick sheet');
     if(x==='cut')viewPdf(j.cut_pdf,'Cutting plan');
     if(x==='finish'||x==='reopen'){
@@ -1553,7 +1590,7 @@ async function commitImport(){
     const q=m.meta,now=new Date().toISOString();
     let job=m.existing;
     const head={quote_num:q.quote_num||null,quote_version:q.quote_version||null,job_number:m.job_number.trim()||null,title:q.title||null,customer:q.customer||null,updated_at:now};
-    if(S.section)head[S.section==='cut'?'pin_cut':'pin_pick']=true;
+    if(S.section)head[isCut()?'pin_cut':'pin_pick']=true;
     if(m.src==='vquote')Object.assign(head,{source:'vquote',item_info:m.item_info||{},vq_synced_at:m.vq.synced_at,pick_pdf:null,cut_pdf:null,pick_report_at:null,cut_report_at:null});
     else head.source='pdf';
     if(!job)job=(await rest('saw_jobs',POST(Object.assign({created_by_name:me().name||''},head))))[0];

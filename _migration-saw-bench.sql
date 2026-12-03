@@ -540,3 +540,13 @@ create trigger saw_pick_line_stocked before insert on public.saw_pick_lines
 -- job in Production; it only acts while app_config 'cut_claim_auto' = 'on' (default 'off').
 -- Also app_config 'sync_last' = {host, at, problems}, written by every sync.
 -- Full SQL: Supabase migration "esp_write_requests".
+
+-- 4 Dec 2026 (v3.0): separate cut sheets for flyscreens and reveals; reveal timber on 5400 mm lengths.
+-- Applied through Supabase as migrations saw_separate_reveal_and_screen_sheets and
+-- saw_board_screen_and_reveal_counts:
+--   saw_bar_class(extrusion, description) -> main | screen | reveal
+--   saw_renest_reveals(bars, 5400) + BEFORE trigger saw_cutplan_normalise on vquote_cutplans
+--   saw_item_progress counts aluminium only (ESP's Cut heading)
+--   saw_job_summary gains main_/screen_/reveal_ total and done; saw_board gains vq_screen_bars, vq_reveal_bars
+-- Backfill run once: every stored plan re-laid, and the reveal bars of 9 open cut sheets rebuilt
+-- (test job 8888 left alone, its reveal bars were already ticked).
