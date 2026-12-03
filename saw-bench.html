@@ -83,6 +83,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .tcount{font-size:5.5rem;font-weight:800;line-height:1;margin-top:auto;padding-top:24px}
 .tlabel{font-weight:700;font-size:1.05rem}
 .lhead{font-size:1rem;margin:26px 0 10px;color:var(--muted)}
+.field.past{margin-bottom:12px}.field.past input{font-size:1.15rem;min-height:60px}
+.pastmore{color:var(--muted);font-size:.9rem;font-weight:600;padding:4px 4px 12px}
 .whead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:1.35rem;font-weight:800;margin:28px 0 10px;padding-bottom:8px;border-bottom:3px solid var(--fg)}
 .whead:first-of-type{margin-top:6px}
 .whead.late{border-bottom-color:var(--red)}
@@ -788,11 +790,12 @@ function pickSorted(){
 
 // ── rendering ────────────────────────────────────────────────────────────────
 function render(keepScroll){
-  const pos={};if(keepScroll)['.main','.bars','.rail'].forEach(s=>{const e=$(s);if(e)pos[s]=[e.scrollTop,e.scrollLeft]});
-  const app=$('#app');
+  const pos={};if(keepScroll||(document.activeElement&&document.activeElement.id==='pastq'))['.main','.bars','.rail'].forEach(s=>{const e=$(s);if(e)pos[s]=[e.scrollTop,e.scrollLeft]});
+  const app=$('#app'),typing=document.activeElement&&document.activeElement.id==='pastq'?document.activeElement.selectionStart:null;
   if(!signedIn()||S.err==='signin'){app.innerHTML=loginHTML();if(!inFrame)fillNames();return}
   app.innerHTML=S.view==='job'?jobHTML():jobsHTML();
-  if(keepScroll)Object.keys(pos).forEach(s=>{const e=$(s);if(e){e.scrollTop=pos[s][0];e.scrollLeft=pos[s][1]}});
+  if(keepScroll||typing!=null)Object.keys(pos).forEach(s=>{const e=$(s);if(e){e.scrollTop=pos[s][0];e.scrollLeft=pos[s][1]}});
+  if(typing!=null){const q=$('#pastq');if(q){q.focus();try{q.setSelectionRange(typing,typing)}catch(e){}}}
 }
 function loginHTML(){
   if(inFrame)return '<div class="main"><div class="empty"><b>Sign in to use the Saw Bench</b>Use Sign In at the bottom of the menu, then come back to this page.</div></div>';
@@ -862,6 +865,8 @@ function jobsHTML(){
       '<span class="wcount num">'+plural(n,'job')+(sec==='pick'?' to pick':' to cut')+(sec==='pick'&&g.rows.length>n?', '+(g.rows.length-n)+' with the office':'')+'</span></h2><div class="jobs">'+g.rows.map(r=>rowCard(sec,r)).join('')+'</div>';
   });
   if(fin.length)h+='<h2 class="lhead">Finished</h2><div class="jobs">'+fin.map(r=>rowCard(sec,r)).join('')+'</div>';
+  if(sec==='cut')h+='<h2 class="lhead">Past cut sheets</h2><label class="field past"><span>Find a job that is no longer on the cut list, to look up a size or recut a piece.</span>'+
+    '<input id="pastq" type="search" autocomplete="off" placeholder="Job number, quote number or name" value="'+esc(S.pastQ||'')+'"></label><div class="jobs" id="pastres">'+pastHTML()+'</div>';
   return h+'</div></div>';
 }
 // Production week = the Monday of the week the job is due in ESP.
@@ -881,12 +886,25 @@ function weekLabel(k){
   return{name:name,note:weeks<0?(weeks===-1?'Last week':(-weeks)+' weeks ago'):weeks===0?'This week':weeks===1?'Next week':'In '+weeks+' weeks',cls:weeks<0?'late':weeks===0?'now':''};
 }
 const shortDate=d=>{try{return new Date(d+'T00:00:00').toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short'})}catch(e){return''}};
+// Cut sheets for jobs that have left the cut list (cut finished in ESP, or the job has moved on).
+// Newest first; typing narrows by job number, quote number or name.
+function pastHTML(){
+  const on=new Set(sectionRows('cut').map(r=>r.job&&r.job.id)),byJob={};
+  S.board.forEach(b=>{if(b.saw_job_id&&!byJob[b.saw_job_id])byJob[b.saw_job_id]=b});
+  const q=(S.pastQ||'').trim().toLowerCase();
+  let rows=S.jobs.filter(j=>!on.has(j.id)&&j.bars_total>0).map(j=>({esp:byJob[j.id]||null,job:j,past:true}));
+  if(q)rows=rows.filter(r=>{const b=r.esp,j=r.job;return [b&&b.job_number,j.job_number,j.quote_num,b&&b.quote_code,b&&b.customer,b&&b.title,j.title,j.customer].some(x=>x!=null&&String(x).toLowerCase().includes(q))});
+  const n=rows.length,max=q?20:5;
+  if(!n)return '<div class="empty" style="padding:18px">'+(q?'<b>No past cut sheet matches that</b>Check the number, or ask the office to add the job by hand.':'<b>No past cut sheets yet</b>Jobs show here once they leave the cut list.')+'</div>';
+  return rows.slice(0,max).map(r=>rowCard('cut',r)).join('')+(n>max?'<div class="pastmore">'+(q?'Showing the first '+max+' of '+n+'. Type more to narrow it down.':'Showing the '+max+' most recent of '+n+'. Type a job or quote number to find an older one.')+'</div>':'');
+}
 function rowCard(sec,r){
   const b=r.esp,j=r.job,quote=(j&&j.quote_num)||(b&&b.quote_code)||'',jobNo=(b&&b.job_number)||(j&&j.job_number)||'';
   const title=(b&&(b.customer||b.title))||(j&&(j.title||j.customer))||'';
   let tags='',stats='',meter='';
   if(j&&j.status==='Done')tags+='<span class="tag">Finished</span> ';
-  if(!b&&j&&j.status!=='Done')tags+='<span class="tag">Added by hand</span> ';
+  if(!b&&j&&j.status!=='Done'&&!r.past)tags+='<span class="tag">Added by hand</span> ';
+  if(r.past)tags+=j.bars_done>=j.bars_total?'<span class="tag green">Fully cut</span> ':'<span class="tag">Off the cut list</span> ';
   if(b&&b.due_date)tags+='<span class="tag">Due '+esc(shortDate(b.due_date))+'</span> ';
   if(j&&j.changes_open>0&&j.status!=='Done')tags+='<span class="tag red">Sizes changed in vQuote</span> ';
   if(!j&&b&&!(b.vq_bars>0))tags+='<span class="tag amber">Sheets not copied from vQuote yet</span> ';
@@ -1628,6 +1646,10 @@ async function vqUpdate(){
 function markRail(){
   document.querySelectorAll('.g').forEach(b=>{const on=b.dataset.v===S.grp;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current')});
 }
+document.addEventListener('input',function(ev){
+  if(!ev.target||ev.target.id!=='pastq')return;
+  S.pastQ=ev.target.value;const r=$('#pastres');if(r)r.innerHTML=pastHTML();
+});
 let spyT=null;
 document.addEventListener('scroll',function(ev){
   const e=ev.target;if(!e||!e.classList||!e.classList.contains('cutwrap')||!fullList())return;
