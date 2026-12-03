@@ -287,11 +287,15 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 }
 
 /* ── item summary and items on hold ── */
-.cutwrap{overflow:hidden;display:flex;flex-direction:column}
-/* notes above the cut sheet may be long: they scroll on their own and never take more than about a third of the height */
-.cutnotes{flex:none;padding:12px 16px 0;max-height:34vh;overflow:auto;-webkit-overflow-scrolling:touch}
+/* the whole cut sheet is one scrolling page: the notes, ESP line and items scroll away and the bars get the full height */
+.cutwrap{overflow:auto;display:block;container-type:size}
+.cutnotes{padding:12px 16px 0}
 #espcut{flex:none}
-.cutwrap .cut{flex:1;min-height:0;height:auto}
+.cutwrap .cut{height:auto;align-items:start}
+.cutwrap .bars{overflow:visible}
+/* the extrusion list stays in view while the bars scroll past */
+.cutwrap .rail{position:sticky;top:0;z-index:2;max-height:calc(100vh - 68px);max-height:100cqh}
+@media (max-width:900px){.cutwrap .cut{grid-template-rows:auto auto}}
 .items{flex:none;background:var(--surface);border-bottom:2px solid var(--line);padding:10px 16px}
 .ihead{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .ihead span{color:var(--muted);font-size:.85rem}
@@ -1255,10 +1259,22 @@ async function ackChanges(){
   try{await rest('saw_jobs?id=eq.'+j.id,Object.assign({method:'PATCH',body:JSON.stringify({change_log:log})},QUIET));j.change_log=log;render(true)}
   catch(e){toast(failMsg(e),true)}
 }
+// The cut sheet is one scrolling page. These find where something sits in it and bring it to the top,
+// just under the extrusion strip when that sits across the top on a narrow screen.
+function cutScr(){return $('.cutwrap')}
+function yIn(el){const s=cutScr();return s?el.getBoundingClientRect().top-s.getBoundingClientRect().top+s.scrollTop:0}
+function railAcross(){const r=$('.rail');return r&&getComputedStyle(r).display==='flex'?r.offsetHeight:0}
+function scrollToEl(el){const s=cutScr();if(s&&el)s.scrollTop=Math.max(0,yIn(el)-10-railAcross())}
+function railShow(){
+  const r=$('.rail'),on=$('.g.on');if(!r||!on)return;
+  const a=on.getBoundingClientRect(),b=r.getBoundingClientRect();
+  if(a.top<b.top)r.scrollTop-=b.top-a.top+8;else if(a.bottom>b.bottom)r.scrollTop+=a.bottom-b.bottom+8;
+  if(a.left<b.left)r.scrollLeft-=b.left-a.left+8;else if(a.right>b.right)r.scrollLeft+=a.right-b.right+8;
+}
 function goChanged(){
   const b=firstChangedBar();if(!b)return;
   if(!fullList()){S.grp=b.extrusion+'|'+(b.description||'');render(true)}
-  const el=$('#b'+b.id),box=$('#bars');if(el&&box){box.scrollTop=Math.max(0,el.offsetTop-10);el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),2400)}
+  const el=$('#b'+b.id);if(el){scrollToEl(el);el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),2400)}
 }
 // The item summary across the top of the cut sheet. Any signed-in staff member taps an item
 // to take it off the cut sheet (on hold, after a confirm) or put it back.
@@ -1301,10 +1317,11 @@ function setPick(id,how){
 // After a tick, redraw the bars, side list, item summary and count in place, keeping every scroll position.
 function refreshCut(){
   const bars=$('#bars'),rail=$('.rail'),items=$('.items');if(!bars||!rail)return render(true);
-  const gs=groups(),bt=bars.scrollTop,rt=rail.scrollTop,rl=rail.scrollLeft,il=$('.ilist'),it=il?il.scrollTop:0;
-  bars.innerHTML=barsHTML(gs);bars.scrollTop=bt;
+  const gs=groups(),sc=cutScr(),bt=sc?sc.scrollTop:0,rt=rail.scrollTop,rl=rail.scrollLeft,il=$('.ilist'),it=il?il.scrollTop:0;
+  bars.innerHTML=barsHTML(gs);
   rail.innerHTML=gs.map(railBtn).join('');rail.scrollTop=rt;rail.scrollLeft=rl;
   if(items){items.outerHTML=itemsHTML();const il2=$('.ilist');if(il2)il2.scrollTop=it}
+  if(sc)sc.scrollTop=bt;
   const c=barCounts(S.bars),t=$('#tcut');if(t)t.textContent=c.done+' of '+c.total+' bars';
 }
 async function saveBar(b,before){
@@ -1569,11 +1586,11 @@ function markRail(){
 }
 let spyT=null;
 document.addEventListener('scroll',function(ev){
-  const e=ev.target;if(!e||e.id!=='bars'||!fullList())return;
+  const e=ev.target;if(!e||!e.classList||!e.classList.contains('cutwrap')||!fullList())return;
   clearTimeout(spyT);spyT=setTimeout(function(){
-    const top=e.scrollTop+60;let cur=null;
-    document.querySelectorAll('.gsec').forEach(x=>{if(x.offsetTop<=top)cur=x});
-    if(cur&&cur.dataset.k!==S.grp){S.grp=cur.dataset.k;markRail();const on=$('.g.on');if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest',inline:'nearest'})}
+    const top=e.scrollTop+60+railAcross(),secs=document.querySelectorAll('.gsec');let cur=secs[0]||null;
+    secs.forEach(x=>{if(yIn(x)<=top)cur=x});
+    if(cur&&cur.dataset.k!==S.grp){S.grp=cur.dataset.k;markRail();railShow()}
   },120);
 },true);
 
@@ -1603,8 +1620,8 @@ document.addEventListener('click',function(ev){
   else if(a==='print')window.print();
   else if(a==='grp'){
     S.grp=v;
-    if(fullList()){const sec=[...document.querySelectorAll('.gsec')].find(x=>x.dataset.k===v),e=$('#bars');if(sec&&e)e.scrollTop=Math.max(0,sec.offsetTop-10);markRail()}
-    else{render(true);const e=$('#bars');if(e)e.scrollTop=0;const on=$('.g.on');if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest',inline:'nearest'})}
+    if(fullList()){const sec=[...document.querySelectorAll('.gsec')].find(x=>x.dataset.k===v);if(sec)scrollToEl(sec);markRail()}
+    else{render(true);const e=cutScr(),c=$('.cut');if(e&&c&&e.scrollTop>yIn(c))e.scrollTop=yIn(c);railShow()}
   }
   else if(a==='fulltoggle'){try{localStorage.setItem('wm_saw_full',fullList()?'0':'1')}catch(e){}render(true);const on=$('.g.on');if(fullList()&&on)on.click()}
   else if(a==='tick')tickBar(id);
