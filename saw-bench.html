@@ -853,6 +853,7 @@ function jobsHTML(){
     h+='<div class="bar2"><button class="chip'+(S.adding?' on':'')+'" data-act="adding">'+(S.adding?'Close':'Add a job by hand')+'</button>'+
       '<button class="chip'+(S.showDone?' on':'')+'" data-act="showdone" data-v="'+(S.showDone?'0':'1')+'">'+(S.showDone?'Hide finished':'Show finished')+'</button>'+(!S.adding&&S.waits.length?'<span class="tag amber">'+plural(S.waits.length,'quote')+' on the way from vQuote</span>':'')+'</div>';
   }
+  else if(sec==='cut')h+='<div class="bar2">'+'<button class="chip'+(S.showDone?' on':'')+'" data-act="showdone" data-v="'+(S.showDone?'0':'1')+'">'+(S.showDone?'Hide finished':'Show finished')+'</button>'+'</div>';
   const rows=sectionRows(sec);
   if(S.loading&&!rows.length)return h+'<div class="empty">Loading jobs…</div></div></div>';
   const live=rows.filter(r=>!(r.job&&r.job.status==='Done')),fin=rows.filter(r=>r.job&&r.job.status==='Done');
@@ -865,7 +866,7 @@ function jobsHTML(){
       '<span class="wcount num">'+plural(n,'job')+(sec==='pick'?' to pick':' to cut')+(sec==='pick'&&g.rows.length>n?', '+(g.rows.length-n)+' with the office':'')+'</span></h2><div class="jobs">'+g.rows.map(r=>rowCard(sec,r)).join('')+'</div>';
   });
   if(fin.length)h+='<h2 class="lhead">Finished</h2><div class="jobs">'+fin.map(r=>rowCard(sec,r)).join('')+'</div>';
-  if(sec==='cut')h+='<h2 class="lhead">Past cut sheets</h2><label class="field past"><span>Find a job that is no longer on the cut list, to look up a size or recut a piece.</span>'+
+  if(sec==='cut'&&S.showDone)h+='<h2 class="lhead">Past cut sheets</h2><label class="field past"><span>Find a job that is no longer on the cut list, to look up a size or recut a piece.</span>'+
     '<input id="pastq" type="search" autocomplete="off" placeholder="Job number, quote number or name" value="'+esc(S.pastQ||'')+'"></label><div class="jobs" id="pastres">'+pastHTML()+'</div>';
   return h+'</div></div>';
 }
