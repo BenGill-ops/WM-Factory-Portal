@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Machine and Prep rules — Window Makers</title>
+<!--
+  TEMPORARY PAGE (3 Dec 2026). Ben walks the factory with an iPad and records, for every extrusion
+  in every product series, where it goes after the saw: a punch, the CNC, by hand, mohair, gasket,
+  or nothing. The answers are the rules the Machine and Prep screen will be built on.
+  Data: mp_extrusion_rules and mp_product_rules in the portal database. Same sign-in as the portal.
+  Remove this page once the rules are captured and the real screen reads them.
+-->
+<style>
+:root{
+  --bg:#eeefec; --surface:#ffffff; --sunk:#e3e5df; --line:#d5d8d0;
+  --fg:#161616; --muted:#5f6660; --ink:#1c1c1c;
+  --green:#4a9a0f; --green-dark:#356f0a; --green-soft:#e3f2d3;
+  --red:#b3261e; --red-soft:#fbe4e2; --amber:#8a5a00; --amber-soft:#fdf0d5;
+  --tap:56px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.35;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,select{font:inherit;color:var(--fg)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+#app{min-height:100%;display:flex;flex-direction:column}
+.top{background:var(--ink);color:#fff;display:flex;align-items:center;gap:14px;padding:10px 16px;min-height:68px;position:sticky;top:0;z-index:5}
+.top h1{font-size:1.2rem;line-height:1.15}
+.top .sub{font-size:.8rem;opacity:.75}
+.grow{flex:1;min-width:0}
+.tabs{display:flex;gap:4px;background:rgba(255,255,255,.12);padding:4px;border-radius:12px}
+.tab{min-height:48px;padding:0 18px;border-radius:9px;color:#fff;font-weight:700}
+.tab.on{background:#fff;color:var(--ink)}
+.bar{position:sticky;top:68px;z-index:4;background:var(--bg);border-bottom:2px solid var(--line);padding:10px 16px}
+.chips{display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+.chip{flex:none;min-height:var(--tap);min-width:76px;padding:6px 14px;border-radius:12px;background:var(--surface);border:2px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.chip b{font-size:1.2rem}
+.chip span{font-size:.72rem;color:var(--muted);font-weight:600}
+.chip.fin{border-color:var(--green);background:var(--green-soft)}
+.chip.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.meter{flex:1;min-width:120px;height:10px;border-radius:999px;background:var(--sunk);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--green)}
+.seg{display:flex;gap:4px;background:var(--sunk);padding:4px;border-radius:12px}
+.seg button{min-height:44px;padding:0 16px;border-radius:9px;font-weight:700;color:var(--muted)}
+.seg button.on{background:var(--surface);color:var(--fg)}
+.main{padding:14px 16px 60px;display:flex;flex-direction:column;gap:12px;max-width:1100px;width:100%;margin:0 auto}
+.card{background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:14px 16px}
+.card.done{border-color:var(--green)}
+.card.bad{border-color:var(--red)}
+.ch{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.code{font-size:1.6rem;font-weight:800;letter-spacing:-.01em}
+.desc{font-size:1.1rem;font-weight:600}
+.use{color:var(--muted);font-size:.82rem;font-weight:600;margin-left:auto;white-space:nowrap}
+.togs{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:12px}
+.pt .togs{grid-template-columns:repeat(3,1fr)}
+@media (max-width:760px){.togs{grid-template-columns:repeat(3,1fr)}}
+.tog{min-height:var(--tap);border-radius:12px;border:2px solid var(--line);background:var(--surface);font-weight:700;padding:4px 6px;line-height:1.15}
+.tog.on{background:var(--green);border-color:var(--green);color:#fff}
+.tog.none.on{background:var(--ink);border-color:var(--ink)}
+.fields{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 12px;margin-top:10px}
+@media (max-width:760px){.fields{grid-template-columns:1fr}}
+.field{display:flex;flex-direction:column;gap:3px;font-size:.78rem;font-weight:700;color:var(--muted)}
+.field input{min-height:52px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:#fff;font-size:1.05rem;width:100%}
+.field.wide{grid-column:1/-1}
+.also{margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:.9rem;color:var(--muted);font-weight:600}
+.btn{min-height:48px;padding:0 16px;border-radius:10px;background:var(--surface);border:2px solid var(--line);font-weight:700}
+.btn.pri{background:var(--green);border-color:var(--green);color:#fff}
+.who{font-size:.75rem;color:var(--muted);font-weight:600;margin-top:8px}
+.note{padding:14px 16px;border-radius:12px;background:var(--amber-soft);color:var(--amber);font-weight:600}
+.note.red{background:var(--red-soft);color:var(--red)}
+.empty{text-align:center;color:var(--muted);padding:48px 20px;font-size:1.05rem}
+.empty b{display:block;color:var(--fg);font-size:1.25rem;margin-bottom:6px}
+.login{max-width:420px;margin:40px auto;background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:14px}
+.login select{min-height:52px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:#fff;font-size:1.05rem;width:100%}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:14px 20px;border-radius:12px;font-weight:600;z-index:20;max-width:92vw}
+.toast.bad{background:var(--red)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const SB='https://souwlbqovhhmjrfpxunv.supabase.co';
+const ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNvdXdsYnFvdmhobWpyZnB4dW52Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg0NDMyMjksImV4cCI6MjA5NDAxOTIyOX0.Oo31KVEnbAUwJFwK54TEspRAOI6yLCmFGJxcqcIKhHY';
+const readSess=()=>{try{return JSON.parse(localStorage.getItem('wm_session')||'null')}catch(e){return null}};
+const token=()=>{const s=readSess();return s&&s.access_token?s.access_token:ANON};
+const signedIn=()=>token()!==ANON;
+const me=()=>{try{return JSON.parse(localStorage.getItem('wm_user')||'null')||{}}catch(e){return{}}};
+async function refreshSession(){
+  const s=readSess();if(!s||!s.refresh_token)return false;
+  try{
+    const r=await fetch(SB+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:ANON,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:s.refresh_token})});
+    const d=await r.json();if(!r.ok||!d.access_token)return false;
+    localStorage.setItem('wm_session',JSON.stringify({access_token:d.access_token,refresh_token:d.refresh_token,expires_at:Date.now()+((d.expires_in||3600)*1000)}));
+    return true;
+  }catch(e){return false}
+}
+setInterval(function(){const s=readSess();if(s&&s.expires_at-Date.now()<15*60*1000)refreshSession()},5*60*1000);
+async function api(path,opt,retry){
+  opt=opt||{};
+  const r=await fetch(SB+path,Object.assign({},opt,{headers:Object.assign({apikey:ANON,Authorization:'Bearer '+token(),'Content-Type':'application/json'},opt.headers||{})}));
+  if(r.status===401&&retry!==false&&await refreshSession())return api(path,opt,false);
+  if(!r.ok){let m='';try{const d=await r.json();m=d.message||d.error||d.msg||''}catch(e){}
+    const e=new Error(typeof m==='string'&&m?m:'HTTP '+r.status);e.status=r.status;throw e}
+  const t=await r.text();try{return t?JSON.parse(t):null}catch(e){return null}
+}
+const rest=(p,o)=>api('/rest/v1/'+p,o);
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const plural=(n,w)=>n+' '+w+(n===1?'':'s');
+let toastT=null;
+function toast(msg,bad){
+  const old=$('.toast');if(old)old.remove();
+  const t=document.createElement('div');t.className='toast'+(bad?' bad':'');t.setAttribute('role','status');t.textContent=msg;document.body.appendChild(t);
+  clearTimeout(toastT);toastT=setTimeout(()=>t.remove(),bad?7000:2600);
+}
+
+// what is asked about each extrusion, and each product
+const EXT_TOGS=[['punch','Punch'],['cnc','CNC'],['hand','By hand'],['mohair','Mohair'],['gasket','Gasket'],['nothing','Nothing needed']];
+const EXT_TEXT=[['punch','punch_detail','Which punch?'],['cnc','cnc_detail','What does the CNC do?'],['hand','hand_detail','What is done by hand?']];
+const PRD_TOGS=[['lock_cnc','Locks on the CNC'],['lock_hand','Locks by hand'],['lock_none','No lock machining']];
+const S={tab:'ext',series:null,show:'todo',ext:[],prd:[],loading:true,err:'',bad:{}};
+
+const extDone=r=>r.punch||r.cnc||r.hand||r.mohair||r.gasket||r.nothing||!!(r.prep_other||'').trim()||!!(r.notes||'').trim();
+const prdDone=r=>r.lock_cnc||r.lock_hand||r.lock_none||!!(r.machined||'').trim()||!!(r.prep||'').trim()||!!(r.notes||'').trim();
+const rowsOf=()=>S.tab==='ext'?S.ext:S.prd;
+const doneOf=r=>S.tab==='ext'?extDone(r):prdDone(r);
+const tableOf=()=>S.tab==='ext'?'mp_extrusion_rules':'mp_product_rules';
+function seriesList(){
+  const out=[],by={};
+  rowsOf().forEach(r=>{let s=by[r.series];if(!s){s=by[r.series]={series:r.series,total:0,done:0};out.push(s)}s.total++;if(doneOf(r))s.done++});
+  return out;
+}
+
+async function load(){
+  S.loading=true;render();
+  try{
+    const[e,p]=await Promise.all([rest('mp_extrusion_rules?order=sort_order.asc&limit=2000'),rest('mp_product_rules?order=sort_order.asc&limit=500')]);
+    S.ext=e||[];S.prd=p||[];S.err='';
+  }catch(e){S.err=(e.status===401||e.status===403)?'signin':'Could not reach the portal. Check the Wi-Fi and reload.'}
+  S.loading=false;render();
+}
+
+function loginHTML(){
+  return '<div class="top"><div class="grow"><h1>Machine and Prep rules</h1><div class="sub">Window Makers Factory Portal</div></div></div>'+
+    '<form class="login" id="login"><b style="font-size:1.2rem">Sign in</b>'+
+    '<label class="field">Your name<select id="lname"><option value="">Loading names…</option></select></label>'+
+    '<label class="field">Password<input type="password" id="lpwd" autocomplete="current-password"></label>'+
+    '<div class="note red" id="lerr" hidden></div><button class="btn pri" type="submit">Sign in</button></form>';
+}
+async function fillNames(){
+  try{const r=await fetch(SB+'/rest/v1/team_members?select=id,name&is_active=eq.true&order=name',{headers:{apikey:ANON,Authorization:'Bearer '+ANON}});
+    const d=await r.json();const s=$('#lname');if(!s||!Array.isArray(d))return;
+    s.innerHTML='<option value="">Choose your name</option>'+d.map(m=>'<option value="'+m.id+'">'+esc(m.name)+'</option>').join('');
+  }catch(e){}
+}
+async function doLogin(){
+  const id=$('#lname').value,pwd=$('#lpwd').value.trim(),err=$('#lerr');
+  const fail=t=>{err.textContent=t;err.hidden=false};
+  if(!id)return fail('Choose your name.');if(!pwd)return fail('Enter your password.');
+  try{
+    const r=await fetch(SB+'/rest/v1/team_members?id=eq.'+encodeURIComponent(id)+'&is_active=eq.true',{headers:{apikey:ANON,Authorization:'Bearer '+ANON}});
+    const m=(await r.json())[0];
+    if(!m)return fail('That name is not active in the portal.');
+    if(!m.login_email)return fail('No login is set up for you yet. Ask a manager.');
+    const ar=await fetch(SB+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:ANON,'Content-Type':'application/json'},body:JSON.stringify({email:m.login_email,password:pwd})});
+    const ad=await ar.json();
+    if(!ar.ok||!ad.access_token){$('#lpwd').value='';return fail('Wrong password. Try again.')}
+    localStorage.setItem('wm_session',JSON.stringify({access_token:ad.access_token,refresh_token:ad.refresh_token,expires_at:Date.now()+((ad.expires_in||3600)*1000)}));
+    localStorage.setItem('wm_user',JSON.stringify({id:m.id,name:m.name,role_level:m.role_level||'team_member',is_assessor:m.is_assessor||false,role:m.role}));
+    load();
+  }catch(e){fail('Could not sign in. Check the Wi-Fi and try again.')}
+}
+
+function extCard(r){
+  const also=S.ext.filter(x=>x.extrusion===r.extrusion&&x.id!==r.id);
+  const blankAlso=also.filter(x=>!extDone(x));
+  let h='<div class="card'+(extDone(r)?' done':'')+(S.bad[r.id]?' bad':'')+'" id="c'+r.id+'">'+
+    '<div class="ch"><span class="code num">'+esc(r.extrusion)+'</span><span class="desc">'+esc(r.description||'')+'</span>'+
+    '<span class="use num">'+Number(r.pieces||0).toLocaleString('en-AU')+' pieces on '+plural(r.quotes||0,'quote')+'</span></div>'+
+    '<div class="togs">'+EXT_TOGS.map(t=>'<button class="tog'+(t[0]==='nothing'?' none':'')+(r[t[0]]?' on':'')+'" data-act="tog" data-id="'+r.id+'" data-f="'+t[0]+'" aria-pressed="'+!!r[t[0]]+'">'+t[1]+'</button>').join('')+'</div>'+
+    '<div class="fields">'+EXT_TEXT.filter(t=>r[t[0]]).map(t=>'<label class="field">'+t[2]+'<input data-id="'+r.id+'" data-f="'+t[1]+'" value="'+esc(r[t[1]]||'')+'" list="dl_'+t[1]+'" autocomplete="off"></label>').join('')+
+    '<label class="field">Other prep<input data-id="'+r.id+'" data-f="prep_other" value="'+esc(r.prep_other||'')+'" autocomplete="off" placeholder="Anything else run or fitted"></label>'+
+    '<label class="field">Notes<input data-id="'+r.id+'" data-f="notes" value="'+esc(r.notes||'')+'" autocomplete="off" placeholder="Depends on handing, lock type…"></label></div>';
+  if(also.length)h+='<div class="also">Also used in '+esc(also.map(x=>x.series).join(', '))+'.'+(extDone(r)&&blankAlso.length?' <button class="btn" data-act="copy" data-id="'+r.id+'">Use this answer for '+esc(blankAlso.map(x=>x.series).join(', '))+' too</button>':'')+'</div>';
+  if(S.bad[r.id])h+='<div class="also" style="color:var(--red)">Not saved. <button class="btn" data-act="retry" data-id="'+r.id+'">Try again</button></div>';
+  else if(r.updated_by)h+='<div class="who">Last changed by '+esc(r.updated_by)+'</div>';
+  return h+'</div>';
+}
+function prdCard(r){
+  return '<div class="card pt'+(prdDone(r)?' done':'')+(S.bad[r.id]?' bad':'')+'" id="c'+r.id+'">'+
+    '<div class="ch"><span class="desc" style="font-size:1.3rem">'+esc(r.product)+'</span><span class="use num">'+plural(r.items||0,'item')+' on '+plural(r.quotes||0,'quote')+'</span></div>'+
+    '<div class="togs">'+PRD_TOGS.map(t=>'<button class="tog'+(t[0]==='lock_none'?' none':'')+(r[t[0]]?' on':'')+'" data-act="tog" data-id="'+r.id+'" data-f="'+t[0]+'" aria-pressed="'+!!r[t[0]]+'">'+t[1]+'</button>').join('')+'</div>'+
+    '<div class="fields"><label class="field">What gets machined<input data-id="'+r.id+'" data-f="machined" value="'+esc(r.machined||'')+'" autocomplete="off" placeholder="Lock cut-out, hinge holes…"></label>'+
+    '<label class="field">Prep needed<input data-id="'+r.id+'" data-f="prep" value="'+esc(r.prep||'')+'" autocomplete="off"></label>'+
+    '<label class="field wide">Notes<input data-id="'+r.id+'" data-f="notes" value="'+esc(r.notes||'')+'" autocomplete="off"></label></div>'+
+    (S.bad[r.id]?'<div class="also" style="color:var(--red)">Not saved. <button class="btn" data-act="retry" data-id="'+r.id+'">Try again</button></div>':r.updated_by?'<div class="who">Last changed by '+esc(r.updated_by)+'</div>':'')+'</div>';
+}
+function datalists(){
+  return ['punch_detail','cnc_detail','hand_detail'].map(f=>{
+    const seen=[...new Set(S.ext.map(r=>(r[f]||'').trim()).filter(Boolean))].sort();
+    return '<datalist id="dl_'+f+'">'+seen.map(v=>'<option value="'+esc(v)+'">').join('')+'</datalist>'}).join('');
+}
+function barHTML(){
+  const sl=seriesList(),all=rowsOf(),done=all.filter(doneOf).length;
+  if(!S.series||!sl.some(s=>s.series===S.series))S.series=(sl.find(s=>s.done<s.total)||sl[0]||{}).series||null;
+  return '<div class="chips">'+sl.map(s=>'<button class="chip'+(s.done>=s.total?' fin':'')+(s.series===S.series?' on':'')+'" data-act="series" data-v="'+esc(s.series)+'"><b class="num">'+esc(s.series)+'</b><span class="num">'+s.done+'/'+s.total+'</span></button>').join('')+'</div>'+
+    '<div class="row"><b class="num">'+done+' of '+all.length+' answered</b><div class="meter"><i style="width:'+(all.length?Math.round(100*done/all.length):0)+'%"></i></div>'+
+    '<div class="seg"><button class="'+(S.show==='todo'?'on':'')+'" data-act="show" data-v="todo">Still to do</button><button class="'+(S.show==='all'?'on':'')+'" data-act="show" data-v="all">All</button></div></div>';
+}
+function listHTML(){
+  const mine=rowsOf().filter(r=>r.series===S.series),shown=S.show==='todo'?mine.filter(r=>!doneOf(r)||S.keep[r.id]):mine;
+  if(!mine.length)return '<div class="empty"><b>Nothing here yet</b>The list has not been loaded into the portal.</div>';
+  if(!shown.length)return '<div class="empty"><b>'+esc(S.series)+' is finished</b>Pick another series above, or tap All to change an answer.</div>';
+  return shown.map(S.tab==='ext'?extCard:prdCard).join('');
+}
+S.keep={};
+function render(){
+  const app=$('#app');
+  if(!signedIn()||S.err==='signin'){app.innerHTML=loginHTML();fillNames();return}
+  let h='<div class="top"><div class="grow"><h1>Machine and Prep rules</h1><div class="sub">'+esc(me().name||'')+' · saves as you go</div></div>'+
+    '<div class="tabs"><button class="tab'+(S.tab==='ext'?' on':'')+'" data-act="tab" data-v="ext">Extrusions</button><button class="tab'+(S.tab==='prd'?' on':'')+'" data-act="tab" data-v="prd">Products</button></div></div>';
+  if(S.loading){app.innerHTML=h+'<div class="empty">Loading…</div>';return}
+  if(S.err){app.innerHTML=h+'<div class="main"><div class="note red">'+esc(S.err)+'</div></div>';return}
+  app.innerHTML=h+'<div class="bar" id="bar">'+barHTML()+'</div><div class="main" id="list">'+listHTML()+'</div><div id="dls">'+datalists()+'</div>';
+}
+function redrawCard(r){
+  const el=$('#c'+r.id);if(el)el.outerHTML=(S.tab==='ext'?extCard:prdCard)(r);
+  const b=$('#bar');if(b){const x=b.querySelector('.chips'),sl=x?x.scrollLeft:0;b.innerHTML=barHTML();const y=b.querySelector('.chips');if(y)y.scrollLeft=sl}
+  const d=$('#dls');if(d)d.innerHTML=datalists();
+}
+const find=id=>rowsOf().find(r=>String(r.id)===String(id));
+async function save(r,patch){
+  Object.assign(r,patch,{updated_by:me().name||'',updated_at:new Date().toISOString()});
+  S.keep[r.id]=true;                       // an answered card stays on screen until you move on
+  const body=Object.assign({},patch,{updated_by:r.updated_by,updated_at:r.updated_at});
+  try{await rest(tableOf()+'?id=eq.'+r.id,{method:'PATCH',body:JSON.stringify(body),headers:{Prefer:'return=minimal'}});delete S.bad[r.id]}
+  catch(e){S.bad[r.id]=Object.assign(S.bad[r.id]||{},body);toast('Not saved. Check the Wi-Fi.',true)}
+}
+document.addEventListener('click',async function(ev){
+  const b=ev.target.closest('[data-act]');if(!b)return;
+  const a=b.dataset.act,v=b.dataset.v;
+  if(a==='tab'){S.tab=v;S.series=null;S.keep={};render();window.scrollTo(0,0)}
+  else if(a==='series'){S.series=v;S.keep={};const l=$('#list'),br=$('#bar');if(br)br.innerHTML=barHTML();if(l)l.innerHTML=listHTML();window.scrollTo(0,0)}
+  else if(a==='show'){S.show=v;S.keep={};render()}
+  else if(a==='tog'){
+    const r=find(b.dataset.id),f=b.dataset.f;if(!r)return;
+    const patch={};patch[f]=!r[f];
+    const excl=S.tab==='ext'?{nothing:['punch','cnc','hand','mohair','gasket']}:{lock_none:['lock_cnc','lock_hand']};
+    const none=S.tab==='ext'?'nothing':'lock_none';
+    if(patch[f]){if(f===none)excl[none].forEach(k=>{patch[k]=false});else patch[none]=false}
+    const p=save(r,patch);redrawCard(r);await p;if(S.bad[r.id])redrawCard(r);
+    if(patch[f]){const t=EXT_TEXT.find(x=>x[0]===f);if(t){const i=document.querySelector('#c'+r.id+' input[data-f="'+t[1]+'"]');if(i&&!i.value)i.focus()}}
+  }
+  else if(a==='copy'){
+    const r=find(b.dataset.id);if(!r)return;
+    const patch={};EXT_TOGS.forEach(t=>{patch[t[0]]=!!r[t[0]]});['punch_detail','cnc_detail','hand_detail','prep_other','notes'].forEach(k=>{patch[k]=r[k]||null});
+    const others=S.ext.filter(x=>x.extrusion===r.extrusion&&x.id!==r.id&&!extDone(x));
+    await Promise.all(others.map(x=>save(x,patch)));
+    others.forEach(x=>{delete S.keep[x.id]});
+    redrawCard(r);toast(r.extrusion+' answered in '+others.map(x=>x.series).join(', ')+' too.');
+  }
+  else if(a==='retry'){
+    const r=find(b.dataset.id);if(!r||!S.bad[r.id])return;
+    const body=S.bad[r.id];
+    try{await rest(tableOf()+'?id=eq.'+r.id,{method:'PATCH',body:JSON.stringify(body),headers:{Prefer:'return=minimal'}});delete S.bad[r.id];toast('Saved.')}
+    catch(e){toast('Still not saved. Check the Wi-Fi.',true)}
+    redrawCard(r);
+  }
+});
+// text boxes save when you leave them
+document.addEventListener('change',async function(ev){
+  const i=ev.target;if(!i||i.tagName!=='INPUT'||!i.dataset.f)return;
+  const r=find(i.dataset.id);if(!r)return;
+  const val=i.value.trim(),patch={};patch[i.dataset.f]=val||null;
+  await save(r,patch);
+  const el=$('#c'+r.id);if(el){el.classList.toggle('done',doneOf(r));el.classList.toggle('bad',!!S.bad[r.id])}
+  const br=$('#bar');if(br){const x=br.querySelector('.chips'),sl=x?x.scrollLeft:0;br.innerHTML=barHTML();const y=br.querySelector('.chips');if(y)y.scrollLeft=sl}
+  const d=$('#dls');if(d)d.innerHTML=datalists();
+  if(S.bad[r.id]||(S.tab==='ext'&&S.ext.some(x=>x.extrusion===r.extrusion&&x.id!==r.id)))if(document.activeElement===document.body||!document.activeElement.dataset||document.activeElement.dataset.id!==String(r.id))redrawCard(r);
+});
+document.addEventListener('submit',function(ev){if(ev.target.id==='login'){ev.preventDefault();doLogin()}});
+if(signedIn())load();else render();
+</script>
+</body>
+</html>
