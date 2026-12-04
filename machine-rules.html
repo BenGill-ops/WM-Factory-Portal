@@ -51,6 +51,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .card{background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:14px 16px}
 .card.done{border-color:var(--green)}
 .card.bad{border-color:var(--red)}
+.chx{display:flex;gap:14px;align-items:center}
+.chx .ch{flex:1;min-width:0}
+.xp{flex:none;color:var(--fg);background:#fff;border:2px solid var(--line);border-radius:10px;padding:5px}
 .ch{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
 .code{font-size:1.6rem;font-weight:800;letter-spacing:-.01em}
 .desc{font-size:1.1rem;font-weight:600}
@@ -122,7 +125,31 @@ function toast(msg,bad){
 const EXT_TOGS=[['punch','Punch'],['cnc','CNC'],['hand','By hand'],['mohair','Mohair'],['gasket','Gasket'],['nothing','Nothing needed']];
 const EXT_TEXT=[['punch','punch_detail','Which punch?'],['cnc','cnc_detail','What does the CNC do?'],['hand','hand_detail','What is done by hand?']];
 const PRD_TOGS=[['lock_cnc','Locks on the CNC'],['lock_hand','Locks by hand'],['lock_none','No lock machining']];
-const S={tab:'ext',series:null,show:'todo',ext:[],prd:[],loading:true,err:'',bad:{}};
+const S={tab:'ext',series:null,show:'todo',ext:[],prd:[],loading:true,err:'',bad:{},shapes:{}};
+
+// Extrusion profile pictures, the same ones the Saw Bench shows (table extn_shapes, drawn from vQuote).
+// Fetched a series at a time, as each series is opened.
+async function loadShapes(){
+  if(S.tab!=='ext')return;
+  const codes=[...new Set(S.ext.filter(r=>r.series===S.series).map(r=>r.extrusion))].filter(c=>c&&!(c in S.shapes));
+  if(!codes.length)return;
+  let got=false;
+  try{
+    for(let i=0;i<codes.length;i+=50){
+      const list=codes.slice(i,i+50).map(c=>'"'+String(c).replace(/["\\]/g,'')+'"').join(',');
+      const rows=await rest('extn_shapes?select=extn_code,w_mm,h_mm,path&extn_code=in.('+encodeURIComponent(list)+')')||[];
+      rows.forEach(r=>{if(r.path&&r.w_mm>0&&r.h_mm>0){S.shapes[r.extn_code]={d:r.path,w:+r.w_mm,h:+r.h_mm};got=true}});
+    }
+  }catch(e){return}
+  codes.forEach(c=>{if(!(c in S.shapes))S.shapes[c]=null});
+  // drop the pictures into the cards already on screen, without disturbing a box someone is typing in
+  if(got)document.querySelectorAll('.picslot').forEach(el=>{if(!el.firstChild)el.innerHTML=pic(el.dataset.code)});
+}
+function pic(code){
+  const p=S.shapes[code];if(!p)return '';
+  const size=84,m=Math.max(p.w,p.h)*0.06+0.5;
+  return '<svg class="xp" width="'+size+'" height="'+size+'" viewBox="'+(-m)+' '+(-m)+' '+(p.w+2*m).toFixed(2)+' '+(p.h+2*m).toFixed(2)+'" aria-hidden="true"><path d="'+p.d+'" fill="none" stroke="currentColor" stroke-width="1.8" vector-effect="non-scaling-stroke" stroke-linecap="round"/></svg>';
+}
 
 const extDone=r=>r.punch||r.cnc||r.hand||r.mohair||r.gasket||r.nothing||!!(r.prep_other||'').trim()||!!(r.notes||'').trim();
 const prdDone=r=>r.lock_cnc||r.lock_hand||r.lock_none||!!(r.machined||'').trim()||!!(r.prep||'').trim()||!!(r.notes||'').trim();
@@ -179,8 +206,8 @@ function extCard(r){
   const also=S.ext.filter(x=>x.extrusion===r.extrusion&&x.id!==r.id);
   const blankAlso=also.filter(x=>!extDone(x));
   let h='<div class="card'+(extDone(r)?' done':'')+(S.bad[r.id]?' bad':'')+'" id="c'+r.id+'">'+
-    '<div class="ch"><span class="code num">'+esc(r.extrusion)+'</span><span class="desc">'+esc(r.description||'')+'</span>'+
-    '<span class="use num">'+Number(r.pieces||0).toLocaleString('en-AU')+' pieces on '+plural(r.quotes||0,'quote')+'</span></div>'+
+    '<div class="chx"><span class="picslot" data-code="'+esc(r.extrusion)+'">'+pic(r.extrusion)+'</span><div class="ch"><span class="code num">'+esc(r.extrusion)+'</span><span class="desc">'+esc(r.description||'')+'</span>'+
+    '<span class="use num">'+Number(r.pieces||0).toLocaleString('en-AU')+' pieces on '+plural(r.quotes||0,'quote')+'</span></div></div>'+
     '<div class="togs">'+EXT_TOGS.map(t=>'<button class="tog'+(t[0]==='nothing'?' none':'')+(r[t[0]]?' on':'')+'" data-act="tog" data-id="'+r.id+'" data-f="'+t[0]+'" aria-pressed="'+!!r[t[0]]+'">'+t[1]+'</button>').join('')+'</div>'+
     '<div class="fields">'+EXT_TEXT.filter(t=>r[t[0]]).map(t=>'<label class="field">'+t[2]+'<input data-id="'+r.id+'" data-f="'+t[1]+'" value="'+esc(r[t[1]]||'')+'" list="dl_'+t[1]+'" autocomplete="off"></label>').join('')+
     '<label class="field">Other prep<input data-id="'+r.id+'" data-f="prep_other" value="'+esc(r.prep_other||'')+'" autocomplete="off" placeholder="Anything else run or fitted"></label>'+
@@ -226,6 +253,7 @@ function render(){
   if(S.loading){app.innerHTML=h+'<div class="empty">Loading…</div>';return}
   if(S.err){app.innerHTML=h+'<div class="main"><div class="note red">'+esc(S.err)+'</div></div>';return}
   app.innerHTML=h+'<div class="bar" id="bar">'+barHTML()+'</div><div class="main" id="list">'+listHTML()+'</div><div id="dls">'+datalists()+'</div>';
+  loadShapes();
 }
 function redrawCard(r){
   const el=$('#c'+r.id);if(el)el.outerHTML=(S.tab==='ext'?extCard:prdCard)(r);
@@ -244,7 +272,7 @@ document.addEventListener('click',async function(ev){
   const b=ev.target.closest('[data-act]');if(!b)return;
   const a=b.dataset.act,v=b.dataset.v;
   if(a==='tab'){S.tab=v;S.series=null;S.keep={};render();window.scrollTo(0,0)}
-  else if(a==='series'){S.series=v;S.keep={};const l=$('#list'),br=$('#bar');if(br)br.innerHTML=barHTML();if(l)l.innerHTML=listHTML();window.scrollTo(0,0)}
+  else if(a==='series'){S.series=v;S.keep={};const l=$('#list'),br=$('#bar');if(br)br.innerHTML=barHTML();if(l)l.innerHTML=listHTML();window.scrollTo(0,0);loadShapes()}
   else if(a==='show'){S.show=v;S.keep={};render()}
   else if(a==='tog'){
     const r=find(b.dataset.id),f=b.dataset.f;if(!r)return;

@@ -550,3 +550,13 @@ create trigger saw_pick_line_stocked before insert on public.saw_pick_lines
 --   saw_job_summary gains main_/screen_/reveal_ total and done; saw_board gains vq_screen_bars, vq_reveal_bars
 -- Backfill run once: every stored plan re-laid, and the reveal bars of 9 open cut sheets rebuilt
 -- (test job 8888 left alone, its reveal bars were already ticked).
+
+-- 4 Dec 2026 (v3.1): flyscreen saw extrusions by list; Invisi-Gard on its real metal.
+-- Applied through Supabase as migrations saw_bar_class_flyscreen_by_extrusion_list,
+-- saw_invisi_gard_frames_on_6m and saw_invisi_gard_backfill_and_imr1:
+--   saw_bar_class: screen = 42018 42019 42042 72814 72815 51318 IDFC IWF1E IMR1
+--   saw_invisi_bars(bars, quote): cuts of 72815 -> IWF1E and 42018/51318 -> IDFC for items that
+--     vquote_screens lists with stainless steel mesh, re-laid on 6000 mm (40 mm + 6 mm a cut)
+--   saw_cutplan_normalise now runs both the reveal and the Invisi-Gard step
+--   trigger saw_screens_changed on vquote_screens
+-- Backfill: 17 stored plans, and the cut sheets of jobs 1707, 1731 and 1750 (none had been ticked).
