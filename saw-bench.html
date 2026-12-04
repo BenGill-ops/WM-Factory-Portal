@@ -79,6 +79,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .tile.tcut{border-top:14px solid var(--green)}
 .tiles.small{min-height:0;margin-top:18px}
 .tiles.small .tile{min-height:0;padding:20px 28px}
+.note.invisi{background:var(--amber-soft);color:var(--fg);border:2px solid var(--amber)}
+.note.invisi ul{margin:6px 0 8px 20px}
+.inv{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:var(--amber-soft);border:1px solid var(--amber);color:var(--amber);font-size:.8rem;font-weight:700;white-space:nowrap}
 .tiles.small .tname{font-size:2.6rem}
 .tiles.small .tcount{font-size:3.4rem;padding-top:12px}
 .tile.tscreen{border-top:14px solid #6a7480}
@@ -673,8 +676,32 @@ const sheetOf=sec=>{const s=sec||S.section;return s==='screen'?'screen':s==='rev
 function barClass(b){
   const e=b.extrusion||'',d=b.description||'';
   if(/^FJ |REVEAL/i.test(e)||/reveal|primed pine/i.test(d))return 'reveal';
-  if(/fly ?screen|fly ?door/i.test(d))return 'screen';
+  // Ben, 4 Dec: the flyscreen saw cuts only these. Every other flyscreen or flydoor part (tracks,
+  // fillers, adaptors) is cut at the main saw. IDFC and IWF1E are the Invisi-Gard door and window frames.
+  if(SCREEN_EXT.has(e.trim().toUpperCase())||/invisi/i.test(d))return 'screen';
   return 'main';
+}
+const BARRIER_EXT=new Set(['72815','42018','51315','51318']);   // the extrusions vQuote plans a barrier screen under
+const SCREEN_EXT=new Set(['42018','42019','42042','72814','72815','51315','51318','IDFC','IWF1E']);
+// Invisi-Gard. vQuote quotes it as a barrier screen with stainless steel mesh and plans it under the
+// ordinary barrier extrusion, so the flyscreen sheet says which items are really Invisi-Gard metal:
+// IDFC for a door, IWF1E for a window. S.screens = vquote_screens rows for this quote.
+async function loadScreens(){
+  const q=S.job&&S.job.quote_num;S.screens=null;
+  if(!q||!/^\d+$/.test(q))return;
+  try{const r=await rest('vquote_screens?quote_num=eq.'+q+'&select=pos,kind,screen_type,mesh,midrail,qty');
+    if(S.job&&String(S.job.quote_num)===String(q)){S.screens=r||[];if(S.screens.some(isInvisi))render(true)}}catch(e){}
+}
+const isInvisi=s=>/stainless/i.test(s.mesh||'');
+const invisiMetal=s=>/door/i.test(s.kind||'')?'IDFC':'IWF1E';
+function invisiFor(item){const p=itemNo(item);return (S.screens||[]).filter(s=>s.pos===p&&isInvisi(s))}
+function invisiNote(){
+  if(sheetOf()!=='screen'||!S.screens)return '';
+  const by={};S.screens.filter(isInvisi).forEach(s=>{const k=s.pos+'|'+invisiMetal(s);(by[k]=by[k]||{pos:s.pos,metal:invisiMetal(s),kind:/door/i.test(s.kind||'')?'door':'window',n:0,mid:new Set()});by[k].n+=s.qty||1;if(s.midrail&&!/not required|^none$/i.test(s.midrail))by[k].mid.add(s.midrail)});
+  const rows=Object.values(by).sort((x,y)=>x.pos-y.pos);
+  if(!rows.length)return '';
+  return '<div class="note invisi"><b>Invisi-Gard on this job (stainless steel mesh)</b><ul>'+rows.map(r=>'<li><b>Item '+r.pos+'</b>: '+plural(r.n,r.kind+' screen')+' in <b>'+r.metal+'</b>'+(r.mid.size?', midrail: '+esc([...r.mid].join(', ')):'')+'</li>').join('')+
+    '</ul>vQuote plans these under the ordinary barrier extrusion. The lengths below are for that extrusion, so check them against the Invisi-Gard frame before cutting.</div>';
 }
 const espDone=(std,claimed)=>std>0&&claimed>=std;
 function sectionRows(sec){
@@ -733,7 +760,7 @@ async function openJob(id,quiet){
     S.bars=isCut()?bars.filter(b=>barClass(b)===sheetOf()):bars;S.loading=false;S.err='';
     if(grew)toast('Sizes changed in vQuote. This sheet has been updated. Check the red box at the top.',true);
     if(!quiet){S.esp=null;S.espCut=null;S.chgOpen=false}
-    loadEsp(id);loadStock();
+    loadEsp(id);loadStock();if(!quiet&&isCut()&&sheetOf()==='screen')loadScreens();
     if(!quiet){S.vq=null;if(isSup()&&S.job.quote_num&&/^\d+$/.test(S.job.quote_num))rest('vquote_cutplans?quote_num=eq.'+S.job.quote_num+'&select=quote_num,quote_vers,bar_count,synced_at').then(r=>{if(r&&r[0]&&S.job&&String(S.job.quote_num)===String(r[0].quote_num)){S.vq=r[0];if(vqNewer())render(true)}}).catch(()=>{})}
     if(!quiet)S.tab=isCut()?'cut':(isSup()&&pick.length&&S.job.pick_sent_at?'order':'pick');
     if(!same)render(true);
@@ -1015,7 +1042,7 @@ function jobHTML(){
   if(S.item&&!S.bars.some(b=>b.cuts.some(c=>c.item===S.item)))S.item=null;
   const open=g=>g.bars.some(b=>openB(b));
   if(!S.grp||!gs.find(g=>g.key===S.grp))S.grp=(gs.find(open)||gs[0]).key;
-  h+='<div class="main cutwrap">'+(vqNote()||changeBoxes()?'<div class="cutnotes">'+vqNote()+changeBoxes()+'</div>':'')+'<div id="espcut">'+(sheetOf()==='main'?espCutHTML():'')+'</div>'+itemsHTML()+'<div class="cut"><nav class="rail'+(hasPics()?'':' nopic')+'" aria-label="Extrusions">'+gs.map(railBtn).join('')+'</nav><div class="bars" id="bars">'+barsHTML(gs)+'</div></div></div>';
+  h+='<div class="main cutwrap">'+(vqNote()||changeBoxes()||invisiNote()?'<div class="cutnotes">'+vqNote()+changeBoxes()+invisiNote()+'</div>':'')+'<div id="espcut">'+(sheetOf()==='main'?espCutHTML():'')+'</div>'+itemsHTML()+'<div class="cut"><nav class="rail'+(hasPics()?'':' nopic')+'" aria-label="Extrusions">'+gs.map(railBtn).join('')+'</nav><div class="bars" id="bars">'+barsHTML(gs)+'</div></div></div>';
   return h;
 }
 function pickRow(l,mf){
@@ -1276,9 +1303,10 @@ function barCard(b,g,nextBar){
     '<table class="cuts"><tr><th>Left end</th><th>Length</th><th>Right end</th><th>Qty</th><th>For</th><th>Cut</th></tr>'+
     b.cuts.map((c,i)=>{
       if(S.item&&c.item!==S.item)return '';
+      const inv=sheetOf()==='screen'&&BARRIER_EXT.has((b.extrusion||'').trim())?invisiFor(c.item):[];
       const cutDone=bs.dn.has(i),hold=!cutDone&&H.has(c.item),ch=(b.changed||{})[i];
       return '<tr class="'+(c.qty>1?'many':'')+(hold?' hold':'')+(cutDone?' cdone':'')+(ch?' chg':'')+'"><td class="ang num'+(c.l?'':' sq')+'">'+(c.l?esc(c.l):'square')+'</td><td class="sz num">'+mm(c.size)+' <small>mm</small>'+(c.full?'<div class="part">one part of a '+mm(c.full)+' mm length</div>':'')+(ch?chgHTML(ch,c):'')+'</td>'+
-      '<td class="ang num'+(c.r?'':' sq')+'">'+(c.r?esc(c.r):'square')+'</td><td class="qty num">× '+c.qty+'</td><td class="itm num">'+esc(itemLabel(c.item))+(itemCode(c.item)?' <span class="wcode">'+esc(itemCode(c.item))+'</span>':'')+'</td>'+
+      '<td class="ang num'+(c.r?'':' sq')+'">'+(c.r?esc(c.r):'square')+'</td><td class="qty num">× '+c.qty+'</td><td class="itm num">'+esc(itemLabel(c.item))+(itemCode(c.item)?' <span class="wcode">'+esc(itemCode(c.item))+'</span>':'')+(inv.length?'<span class="inv">Invisi-Gard '+((b.extrusion||'').trim()==='72815'?'IWF1E':'IDFC')+'</span>':'')+'</td>'+
       '<td class="ct">'+(hold?'<span class="tag amber">On hold</span>':'<button class="ctk'+(cutDone?' on':'')+'" data-act="cutrow" data-id="'+b.id+'" data-v="'+i+'" aria-pressed="'+cutDone+'" aria-label="'+mm(c.size)+' mm '+(cutDone?'cut':'not cut yet')+'">'+ICON.tick+'</button>')+'</td></tr>'}).join('')+'</table></section>';
 }
 // ── late size changes ────────────────────────────────────────────────────────
