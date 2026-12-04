@@ -560,3 +560,12 @@ create trigger saw_pick_line_stocked before insert on public.saw_pick_lines
 --   saw_cutplan_normalise now runs both the reveal and the Invisi-Gard step
 --   trigger saw_screens_changed on vquote_screens
 -- Backfill: 17 stored plans, and the cut sheets of jobs 1707, 1731 and 1750 (none had been ticked).
+
+-- ── 4 Dec 2026 (after v3.1): rules page confirmations + Invisi-Gard pictures ──────────────────
+-- Already applied to the live database (migration mp_rules_fabricator_confirmation).
+--   mp_extrusion_rules / mp_product_rules gain checked_by, checked_at: a fabricator confirms an
+--   answer on machine-rules.html; changing the answer clears the confirmation.
+--   Three cards added under series 'Invisi' (IDFC, IWF1E, IMR1) because they are not in vQuote's plans.
+--   extn_shapes rows for IDFC, IWF1E, IMR1 were TRACED from the supplier price list pictures, not
+--   drawn from vQuote like the rest (build_note says so). Sizes are approximate. If the vQuote shape
+--   sync ever rewrites the table wholesale, these three need re-adding.
