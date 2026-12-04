@@ -72,7 +72,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .also{margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:.9rem;color:var(--muted);font-weight:600}
 .btn{min-height:48px;padding:0 16px;border-radius:10px;background:var(--surface);border:2px solid var(--line);font-weight:700}
 .btn.pri{background:var(--green);border-color:var(--green);color:#fff}
-.who{font-size:.75rem;color:var(--muted);font-weight:600;margin-top:8px}
+.who{font-size:.85rem;color:var(--muted);font-weight:600;margin-top:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.who.ok{color:var(--green-dark)}
+.who .btn{margin-left:auto}
+.who .btn.chk{border-color:var(--green);color:var(--green-dark)}
 .note{padding:14px 16px;border-radius:12px;background:var(--amber-soft);color:var(--amber);font-weight:600}
 .note.red{background:var(--red-soft);color:var(--red)}
 .empty{text-align:center;color:var(--muted);padding:48px 20px;font-size:1.05rem}
@@ -122,7 +125,7 @@ function toast(msg,bad){
 }
 
 // what is asked about each extrusion, and each product
-const EXT_TOGS=[['punch','Punch'],['cnc','CNC'],['hand','By hand'],['mohair','Mohair'],['gasket','Gasket'],['nothing','Nothing needed']];
+const EXT_TOGS=[['punch','Punch'],['cnc','CNC'],['hand','By hand'],['mohair','Mohair, seals, rubbers'],['gasket','Gasket'],['nothing','Nothing needed']];
 const EXT_TEXT=[['punch','punch_detail','Which punch?'],['cnc','cnc_detail','What does the CNC do?'],['hand','hand_detail','What is done by hand?']];
 const PRD_TOGS=[['lock_cnc','Locks on the CNC'],['lock_hand','Locks by hand'],['lock_none','No lock machining']];
 const S={tab:'ext',series:null,show:'todo',ext:[],prd:[],loading:true,err:'',bad:{},shapes:{}};
@@ -214,7 +217,7 @@ function extCard(r){
     '<label class="field">Notes<input data-id="'+r.id+'" data-f="notes" value="'+esc(r.notes||'')+'" autocomplete="off" placeholder="Depends on handing, lock type…"></label></div>';
   if(also.length)h+='<div class="also">Also used in '+esc(also.map(x=>x.series).join(', '))+'.'+(extDone(r)&&blankAlso.length?' <button class="btn" data-act="copy" data-id="'+r.id+'">Use this answer for '+esc(blankAlso.map(x=>x.series).join(', '))+' too</button>':'')+'</div>';
   if(S.bad[r.id])h+='<div class="also" style="color:var(--red)">Not saved. <button class="btn" data-act="retry" data-id="'+r.id+'">Try again</button></div>';
-  else if(r.updated_by)h+='<div class="who">Last changed by '+esc(r.updated_by)+'</div>';
+  else h+=whoHTML(r);
   return h+'</div>';
 }
 function prdCard(r){
@@ -224,7 +227,14 @@ function prdCard(r){
     '<div class="fields"><label class="field">What gets machined<input data-id="'+r.id+'" data-f="machined" value="'+esc(r.machined||'')+'" autocomplete="off" placeholder="Lock cut-out, hinge holes…"></label>'+
     '<label class="field">Prep needed<input data-id="'+r.id+'" data-f="prep" value="'+esc(r.prep||'')+'" autocomplete="off"></label>'+
     '<label class="field wide">Notes<input data-id="'+r.id+'" data-f="notes" value="'+esc(r.notes||'')+'" autocomplete="off"></label></div>'+
-    (S.bad[r.id]?'<div class="also" style="color:var(--red)">Not saved. <button class="btn" data-act="retry" data-id="'+r.id+'">Try again</button></div>':r.updated_by?'<div class="who">Last changed by '+esc(r.updated_by)+'</div>':'')+'</div>';
+    (S.bad[r.id]?'<div class="also" style="color:var(--red)">Not saved. <button class="btn" data-act="retry" data-id="'+r.id+'">Try again</button></div>':whoHTML(r))+'</div>';
+}
+// Who answered, and who on the floor has confirmed it. Changing an answer clears the confirmation.
+function whoHTML(r){
+  if(!doneOf(r))return '';
+  const by=r.updated_by?'Answered by '+esc(r.updated_by):'Answered';
+  if(r.checked_by)return '<div class="who ok">'+by+' · confirmed by '+esc(r.checked_by)+' <button class="btn" data-act="uncheck" data-id="'+r.id+'">Undo</button></div>';
+  return '<div class="who">'+by+' · not confirmed yet <button class="btn chk" data-act="check" data-id="'+r.id+'">Confirm this is right</button></div>';
 }
 function datalists(){
   return ['punch_detail','cnc_detail','hand_detail'].map(f=>{
@@ -232,16 +242,16 @@ function datalists(){
     return '<datalist id="dl_'+f+'">'+seen.map(v=>'<option value="'+esc(v)+'">').join('')+'</datalist>'}).join('');
 }
 function barHTML(){
-  const sl=seriesList(),all=rowsOf(),done=all.filter(doneOf).length;
+  const sl=seriesList(),all=rowsOf(),done=all.filter(doneOf).length,chk=all.filter(r=>doneOf(r)&&r.checked_by).length;
   if(!S.series||!sl.some(s=>s.series===S.series))S.series=(sl.find(s=>s.done<s.total)||sl[0]||{}).series||null;
   return '<div class="chips">'+sl.map(s=>'<button class="chip'+(s.done>=s.total?' fin':'')+(s.series===S.series?' on':'')+'" data-act="series" data-v="'+esc(s.series)+'"><b class="num">'+esc(s.series)+'</b><span class="num">'+s.done+'/'+s.total+'</span></button>').join('')+'</div>'+
-    '<div class="row"><b class="num">'+done+' of '+all.length+' answered</b><div class="meter"><i style="width:'+(all.length?Math.round(100*done/all.length):0)+'%"></i></div>'+
-    '<div class="seg"><button class="'+(S.show==='todo'?'on':'')+'" data-act="show" data-v="todo">Still to do</button><button class="'+(S.show==='all'?'on':'')+'" data-act="show" data-v="all">All</button></div></div>';
+    '<div class="row"><b class="num">'+done+' of '+all.length+' answered · '+chk+' confirmed</b><div class="meter"><i style="width:'+(all.length?Math.round(100*done/all.length):0)+'%"></i></div>'+
+    '<div class="seg"><button class="'+(S.show==='todo'?'on':'')+'" data-act="show" data-v="todo">Still to do</button><button class="'+(S.show==='check'?'on':'')+'" data-act="show" data-v="check">To confirm</button><button class="'+(S.show==='all'?'on':'')+'" data-act="show" data-v="all">All</button></div></div>';
 }
 function listHTML(){
-  const mine=rowsOf().filter(r=>r.series===S.series),shown=S.show==='todo'?mine.filter(r=>!doneOf(r)||S.keep[r.id]):mine;
+  const mine=rowsOf().filter(r=>r.series===S.series),shown=S.show==='todo'?mine.filter(r=>!doneOf(r)||S.keep[r.id]):S.show==='check'?mine.filter(r=>(doneOf(r)&&!r.checked_by)||S.keep[r.id]):mine;
   if(!mine.length)return '<div class="empty"><b>Nothing here yet</b>The list has not been loaded into the portal.</div>';
-  if(!shown.length)return '<div class="empty"><b>'+esc(S.series)+' is finished</b>Pick another series above, or tap All to change an answer.</div>';
+  if(!shown.length)return S.show==='check'?'<div class="empty"><b>Nothing to confirm in '+esc(S.series)+'</b>Every answer here is confirmed, or none has been given yet. Pick another series above.</div>':'<div class="empty"><b>'+esc(S.series)+' is finished</b>Pick another series above, or tap All to change an answer.</div>';
   return shown.map(S.tab==='ext'?extCard:prdCard).join('');
 }
 S.keep={};
@@ -262,9 +272,10 @@ function redrawCard(r){
 }
 const find=id=>rowsOf().find(r=>String(r.id)===String(id));
 async function save(r,patch){
-  Object.assign(r,patch,{updated_by:me().name||'',updated_at:new Date().toISOString()});
+  // a changed answer has to be confirmed again
+  Object.assign(r,patch,{updated_by:me().name||'',updated_at:new Date().toISOString(),checked_by:null,checked_at:null});
   S.keep[r.id]=true;                       // an answered card stays on screen until you move on
-  const body=Object.assign({},patch,{updated_by:r.updated_by,updated_at:r.updated_at});
+  const body=Object.assign({},patch,{updated_by:r.updated_by,updated_at:r.updated_at,checked_by:null,checked_at:null});
   try{await rest(tableOf()+'?id=eq.'+r.id,{method:'PATCH',body:JSON.stringify(body),headers:{Prefer:'return=minimal'}});delete S.bad[r.id]}
   catch(e){S.bad[r.id]=Object.assign(S.bad[r.id]||{},body);toast('Not saved. Check the Wi-Fi.',true)}
 }
@@ -290,6 +301,14 @@ document.addEventListener('click',async function(ev){
     await Promise.all(others.map(x=>save(x,patch)));
     others.forEach(x=>{delete S.keep[x.id]});
     redrawCard(r);toast(r.extrusion+' answered in '+others.map(x=>x.series).join(', ')+' too.');
+  }
+  else if(a==='check'||a==='uncheck'){
+    const r=find(b.dataset.id);if(!r)return;
+    const was={checked_by:r.checked_by||null,checked_at:r.checked_at||null};
+    const body=a==='check'?{checked_by:me().name||'',checked_at:new Date().toISOString()}:{checked_by:null,checked_at:null};
+    Object.assign(r,body);S.keep[r.id]=true;redrawCard(r);
+    try{await rest(tableOf()+'?id=eq.'+r.id,{method:'PATCH',body:JSON.stringify(body),headers:{Prefer:'return=minimal'}})}
+    catch(e){Object.assign(r,was);redrawCard(r);toast('Not saved. Check the Wi-Fi.',true)}
   }
   else if(a==='retry'){
     const r=find(b.dataset.id);if(!r||!S.bad[r.id])return;
