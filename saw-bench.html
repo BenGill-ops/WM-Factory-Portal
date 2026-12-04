@@ -79,6 +79,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .tile.tcut{border-top:14px solid var(--green)}
 .tiles.small{min-height:0;margin-top:18px}
 .tiles.small .tile{min-height:0;padding:20px 28px}
+.note.invisi{background:var(--amber-soft);color:var(--fg);border:2px solid var(--amber)}
+.note.invisi ul{margin:6px 0 8px 20px}
+.inv{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:var(--amber-soft);border:1px solid var(--amber);color:var(--amber);font-size:.8rem;font-weight:700;white-space:nowrap}
 .tiles.small .tname{font-size:2.6rem}
 .tiles.small .tcount{font-size:3.4rem;padding-top:12px}
 .tile.tscreen{border-top:14px solid #6a7480}
@@ -673,8 +676,34 @@ const sheetOf=sec=>{const s=sec||S.section;return s==='screen'?'screen':s==='rev
 function barClass(b){
   const e=b.extrusion||'',d=b.description||'';
   if(/^FJ |REVEAL/i.test(e)||/reveal|primed pine/i.test(d))return 'reveal';
-  if(/fly ?screen|fly ?door/i.test(d))return 'screen';
+  // Ben, 4 Dec: the flyscreen saw cuts only these. Every other flyscreen or flydoor part (tracks,
+  // fillers, adaptors) is cut at the main saw. IDFC, IWF1E and IMR1 are the Invisi-Gard door frame,
+  // window frame and midrail.
+  if(SCREEN_EXT.has(e.trim().toUpperCase())||/invisi/i.test(d))return 'screen';
   return 'main';
+}
+const SCREEN_EXT=new Set(['42018','42019','42042','72814','72815','51318','IDFC','IWF1E','IMR1']);
+// Invisi-Gard. vQuote quotes it as a barrier screen with stainless steel mesh and plans it under the
+// ordinary barrier extrusion. The database swaps those cuts onto the real metal as each plan arrives
+// (IDFC for a door, IWF1E for a window, 6 m lengths), so the sheet already shows the right bars.
+// What vQuote's plan does not carry is the midrail, so the sheet says when one is needed.
+// S.screens = vquote_screens rows for this quote.
+async function loadScreens(){
+  const q=S.job&&S.job.quote_num;S.screens=null;
+  if(!q||!/^\d+$/.test(q))return;
+  try{const r=await rest('vquote_screens?quote_num=eq.'+q+'&select=pos,kind,screen_type,mesh,midrail,qty');
+    if(S.job&&String(S.job.quote_num)===String(q)){S.screens=r||[];if(invisiNote())render(true)}}catch(e){}
+}
+const isInvisi=s=>/stainless/i.test(s.mesh||'');
+const invisiMetal=s=>/door/i.test(s.kind||'')?'IDFC':'IWF1E';
+const needsMidrail=s=>!!(s.midrail&&!/not required|^none$|^no$/i.test(s.midrail.trim()));
+function invisiNote(){
+  if(sheetOf()!=='screen'||!S.screens)return '';
+  const by={};S.screens.filter(s=>isInvisi(s)&&needsMidrail(s)).forEach(s=>{(by[s.pos]=by[s.pos]||{pos:s.pos,n:0,mid:new Set()});by[s.pos].n+=s.qty||1;by[s.pos].mid.add(s.midrail.trim())});
+  const rows=Object.values(by).sort((x,y)=>x.pos-y.pos);
+  if(!rows.length)return '';
+  return '<div class="note invisi"><b>Invisi-Gard midrail needed</b><ul>'+rows.map(r=>'<li><b>Item '+r.pos+'</b>: '+plural(r.n,'screen')+', midrail '+esc([...r.mid].join(', '))+'</li>').join('')+
+    '</ul>Cut the midrail from <b>IMR1</b> (6 m length). vQuote does not put it on the cutting plan, so it is not in the bars below.</div>';
 }
 const espDone=(std,claimed)=>std>0&&claimed>=std;
 function sectionRows(sec){
@@ -733,7 +762,7 @@ async function openJob(id,quiet){
     S.bars=isCut()?bars.filter(b=>barClass(b)===sheetOf()):bars;S.loading=false;S.err='';
     if(grew)toast('Sizes changed in vQuote. This sheet has been updated. Check the red box at the top.',true);
     if(!quiet){S.esp=null;S.espCut=null;S.chgOpen=false}
-    loadEsp(id);loadStock();
+    loadEsp(id);loadStock();if(!quiet&&isCut()&&sheetOf()==='screen')loadScreens();
     if(!quiet){S.vq=null;if(isSup()&&S.job.quote_num&&/^\d+$/.test(S.job.quote_num))rest('vquote_cutplans?quote_num=eq.'+S.job.quote_num+'&select=quote_num,quote_vers,bar_count,synced_at').then(r=>{if(r&&r[0]&&S.job&&String(S.job.quote_num)===String(r[0].quote_num)){S.vq=r[0];if(vqNewer())render(true)}}).catch(()=>{})}
     if(!quiet)S.tab=isCut()?'cut':(isSup()&&pick.length&&S.job.pick_sent_at?'order':'pick');
     if(!same)render(true);
@@ -1015,7 +1044,7 @@ function jobHTML(){
   if(S.item&&!S.bars.some(b=>b.cuts.some(c=>c.item===S.item)))S.item=null;
   const open=g=>g.bars.some(b=>openB(b));
   if(!S.grp||!gs.find(g=>g.key===S.grp))S.grp=(gs.find(open)||gs[0]).key;
-  h+='<div class="main cutwrap">'+(vqNote()||changeBoxes()?'<div class="cutnotes">'+vqNote()+changeBoxes()+'</div>':'')+'<div id="espcut">'+(sheetOf()==='main'?espCutHTML():'')+'</div>'+itemsHTML()+'<div class="cut"><nav class="rail'+(hasPics()?'':' nopic')+'" aria-label="Extrusions">'+gs.map(railBtn).join('')+'</nav><div class="bars" id="bars">'+barsHTML(gs)+'</div></div></div>';
+  h+='<div class="main cutwrap">'+(vqNote()||changeBoxes()||invisiNote()?'<div class="cutnotes">'+vqNote()+changeBoxes()+invisiNote()+'</div>':'')+'<div id="espcut">'+(sheetOf()==='main'?espCutHTML():'')+'</div>'+itemsHTML()+'<div class="cut"><nav class="rail'+(hasPics()?'':' nopic')+'" aria-label="Extrusions">'+gs.map(railBtn).join('')+'</nav><div class="bars" id="bars">'+barsHTML(gs)+'</div></div></div>';
   return h;
 }
 function pickRow(l,mf){
