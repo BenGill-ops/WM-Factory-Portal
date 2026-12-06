@@ -1,0 +1,2566 @@
+{
+ "generated": "1 Dec 2026",
+ "flow_svg": "<svg viewBox=\"0 0 1180 735\" xmlns=\"http://www.w3.org/2000/svg\" font-family=\"Carlito,Calibri,sans-serif\">\n<defs><marker id=\"a\" markerWidth=\"10\" markerHeight=\"10\" refX=\"8\" refY=\"3\" orient=\"auto\" markerUnits=\"strokeWidth\"><path d=\"M0,0 L8,3 L0,6 Z\" fill=\"#5F6E52\"/></marker>\n<style>.f{stroke:#5F6E52;stroke-width:2.2;fill:none}.g{stroke:#5F6E52;stroke-width:2.2;fill:none;stroke-dasharray:7 5}</style></defs>\n<rect x=\"400\" y=\"6\" width=\"380\" height=\"62\" fill=\"#fff\" stroke=\"#29261F\" stroke-width=\"1\"/><rect x=\"400\" y=\"6\" width=\"5\" height=\"62\" fill=\"#5F6E52\"/><text x=\"418\" y=\"29\" font-family=\"Caladea,serif\" font-weight=\"700\" font-size=\"16\" fill=\"#29261F\">Pre-production: pick &amp; metal order</text><text x=\"418\" y=\"46\" font-size=\"11.5\" fill=\"#6b6655\">Count stock for the job, office orders the shortfall</text><text x=\"770\" y=\"28\" text-anchor=\"end\" font-size=\"10\" font-weight=\"700\" fill=\"#5F6E52\">SOP-PRD-010</text><rect x=\"405\" y=\"48\" width=\"375\" height=\"20\" fill=\"#F2EEE3\"/><text x=\"418\" y=\"62\" font-size=\"10.5\" font-weight=\"700\" fill=\"#2D3A30\">PORTAL: Saw Bench, Pick + Order (iPad / office)</text>\n<path class=\"f\" d=\"M590,68 L590,88\" marker-end=\"url(#a)\"/>\n<rect x=\"500\" y=\"90\" width=\"180\" height=\"38\" fill=\"#2D3A30\"/><text x=\"590\" y=\"115\" text-anchor=\"middle\" fill=\"#F2EEE3\" font-size=\"15\" font-weight=\"700\" letter-spacing=\"2\">INBOUND</text>\n<path class=\"f\" d=\"M500,112 L280,112 L280,150\" marker-end=\"url(#a)\"/>\n<path class=\"f\" d=\"M680,112 L965,112 L965,150\" marker-end=\"url(#a)\"/>\n<rect x=\"95\" y=\"152\" width=\"370\" height=\"84\" fill=\"#fff\" stroke=\"#29261F\" stroke-width=\"1\"/><rect x=\"95\" y=\"152\" width=\"5\" height=\"84\" fill=\"#5F6E52\"/><text x=\"113\" y=\"175\" font-family=\"Caladea,serif\" font-weight=\"700\" font-size=\"16\" fill=\"#29261F\">Receiving</text><text x=\"113\" y=\"192\" font-size=\"11.5\" fill=\"#6b6655\">Aluminium</text><text x=\"113\" y=\"207\" font-size=\"11.5\" fill=\"#6b6655\">Timber / Alspec / others</text><text x=\"455\" y=\"174\" text-anchor=\"end\" font-size=\"10\" font-weight=\"700\" fill=\"#5F6E52\">SOP-PRD-002</text><rect x=\"100\" y=\"216\" width=\"365\" height=\"20\" fill=\"#F2EEE3\"/><text x=\"113\" y=\"230\" font-size=\"10.5\" font-weight=\"700\" fill=\"#2D3A30\">PORTAL: Goods In tick-off, NCR + photos (tablet)</text>\n<rect x=\"790\" y=\"152\" width=\"350\" height=\"84\" fill=\"#fff\" stroke=\"#29261F\" stroke-width=\"1\"/><rect x=\"790\" y=\"152\" width=\"5\" height=\"84\" fill=\"#5F6E52\"/><text x=\"808\" y=\"175\" font-family=\"Caladea,serif\" font-weight=\"700\" font-size=\"16\" fill=\"#29261F\">Receiving</text><text x=\"808\" y=\"192\" font-size=\"11.5\" fill=\"#6b6655\">Glass</text><text x=\"1130\" y=\"174\" text-anchor=\"end\" font-size=\"10\" font-weight=\"700\" fill=\"#5F6E52\">SOP-PRD-003</text><rect x=\"795\" y=\"216\" width=\"345\" height=\"20\" fill=\"#F2EEE3\"/><text x=\"808\" y=\"230\" font-size=\"10.5\" font-weight=\"700\" fill=\"#2D3A30\">PORTAL: Goods In tick-off, NCR + photos (tablet)</text>\n<path class=\"f\" d=\"M280,236 L280,262\" marker-end=\"url(#a)\"/>\n<rect x=\"95\" y=\"264\" width=\"370\" height=\"62\" fill=\"#fff\" stroke=\"#29261F\" stroke-width=\"1\"/><rect x=\"95\" y=\"264\" width=\"5\" height=\"62\" fill=\"#5F6E52\"/><text x=\"113\" y=\"287\" font-family=\"Caladea,serif\" font-weight=\"700\" font-size=\"16\" fill=\"#29261F\">Cut</text><text x=\"455\" y=\"286\" text-anchor=\"end\" font-size=\"10\" font-weight=\"700\" fill=\"#5F6E52\">SOP-PRD-004</text><rect x=\"100\" y=\"306\" width=\"365\" height=\"20\" fill=\"#F2EEE3\"/><text x=\"113\" y=\"320\" font-size=\"10.5\" font-weight=\"700\" fill=\"#2D3A30\">PORTAL: Saw Bench cut sheet, tick each cut (saw screen)</text>\n<path class=\"f\" d=\"M280,326 L280,352\" marker-end=\"url(#a)\"/>\n<rect x=\"95\" y=\"354\" width=\"370\" height=\"62\" fill=\"#fff\" stroke=\"#29261F\" stroke-width=\"1\"/><rect x=\"95\" y=\"354\" width=\"5\" height=\"62\" fill=\"#5F6E52\"/><text x=\"113\" y=\"377\" font-family=\"Caladea,serif\" font-weight=\"700\" font-size=\"16\" fill=\"#29261F\">Machine &amp; Prep</text><text x=\"455\" y=\"376\" text-anchor=\"end\" font-size=\"10\" font-weight=\"700\" fill=\"#5F6E52\">SOP-PRD-005</text><rect x=\"100\" y=\"396\" width=\"365\" height=\"20\" fill=\"#F2EEE3\"/><text x=\"113\" y=\"410\" font-size=\"10.5\" font-weight=\"700\" fill=\"#2D3A30\">PORTAL: Defect Reports (phone / tablet)</text>\n<path class=\"f\" d=\"M280,416 L280,442\" marker-end=\"url(#a)\"/>\n<rect x=\"95\" y=\"444\" width=\"370\" height=\"116\" fill=\"#fff\" stroke=\"#29261F\" stroke-width=\"1\"/><rect x=\"95\" y=\"444\" width=\"5\" height=\"116\" fill=\"#5F6E52\"/><text x=\"113\" y=\"467\" font-family=\"Caladea,serif\" font-weight=\"700\" font-size=\"16\" fill=\"#29261F\">Assembly</text><text x=\"113\" y=\"484\" font-size=\"11.5\" fill=\"#6b6655\">Windows  ·  Doors</text><text x=\"113\" y=\"499\" font-size=\"11.5\" fill=\"#6b6655\">Commercial  ·  Screens</text><text x=\"113\" y=\"514\" font-size=\"11.5\" fill=\"#6b6655\">Glass fitted at assembly</text><text x=\"455\" y=\"466\" text-anchor=\"end\" font-size=\"10\" font-weight=\"700\" fill=\"#5F6E52\">SOP-PRD-006 to 009</text><rect x=\"100\" y=\"540\" width=\"365\" height=\"20\" fill=\"#F2EEE3\"/><text x=\"113\" y=\"554\" font-size=\"10.5\" font-weight=\"700\" fill=\"#2D3A30\">PORTAL: Defect Reports (phone / tablet)</text>\n<path class=\"g\" d=\"M965,236 L965,500 L470,500\" marker-end=\"url(#a)\"/>\n<text x=\"720\" y=\"492\" text-anchor=\"middle\" font-size=\"11\" font-weight=\"700\" fill=\"#5F6E52\" letter-spacing=\"1.5\">GLASS</text>\n<path class=\"f\" d=\"M280,560 L280,584\" marker-end=\"url(#a)\"/>\n<rect x=\"95\" y=\"586\" width=\"370\" height=\"58\" fill=\"#fff\" stroke=\"#29261F\" stroke-width=\"1\"/><rect x=\"95\" y=\"586\" width=\"5\" height=\"58\" fill=\"#5F6E52\"/><text x=\"113\" y=\"609\" font-family=\"Caladea,serif\" font-weight=\"700\" font-size=\"16\" fill=\"#29261F\">Final inspection</text><text x=\"455\" y=\"608\" text-anchor=\"end\" font-size=\"10\" font-weight=\"700\" fill=\"#5F6E52\">SOP-QA-001</text><rect x=\"100\" y=\"624\" width=\"365\" height=\"20\" fill=\"#F2EEE3\"/><text x=\"113\" y=\"638\" font-size=\"10.5\" font-weight=\"700\" fill=\"#2D3A30\">PORTAL: Fails logged in Defect Reports</text>\n<path class=\"f\" d=\"M280,644 L280,668\" marker-end=\"url(#a)\"/>\n<rect x=\"95\" y=\"670\" width=\"370\" height=\"58\" fill=\"#2D3A30\"/>\n<text x=\"113\" y=\"694\" font-family=\"Caladea,serif\" font-weight=\"700\" font-size=\"16\" fill=\"#F2EEE3\">Dispatch / Load</text>\n<text x=\"455\" y=\"692\" text-anchor=\"end\" font-size=\"10\" font-weight=\"700\" fill=\"#9FA890\">SOP-PRD-011</text>\n<text x=\"113\" y=\"716\" font-size=\"10.5\" font-weight=\"700\" fill=\"#F2EEE3\">PORTAL: My Day photos + customer sign-off  ·  check NOT PAID</text>\n<g transform=\"translate(560,586)\">\n<rect x=\"0\" y=\"0\" width=\"580\" height=\"142\" fill=\"#F2EEE3\" stroke=\"#C7BDA9\"/>\n<text x=\"16\" y=\"24\" font-size=\"10.5\" font-weight=\"700\" fill=\"#5F6E52\" letter-spacing=\"1.5\">KEY</text>\n<rect x=\"16\" y=\"36\" width=\"30\" height=\"16\" fill=\"#fff\" stroke=\"#29261F\"/><rect x=\"16\" y=\"36\" width=\"4\" height=\"16\" fill=\"#5F6E52\"/><text x=\"56\" y=\"49\" font-size=\"11.5\" fill=\"#353127\">Process step, with its SOP number</text>\n<rect x=\"16\" y=\"62\" width=\"30\" height=\"16\" fill=\"#2D3A30\"/><text x=\"56\" y=\"75\" font-size=\"11.5\" fill=\"#353127\">Start / end of the factory flow</text>\n<line x1=\"300\" y1=\"44\" x2=\"330\" y2=\"44\" class=\"f\"/><text x=\"340\" y=\"49\" font-size=\"11.5\" fill=\"#353127\">Main flow</text>\n<line x1=\"300\" y1=\"70\" x2=\"330\" y2=\"70\" class=\"g\"/><text x=\"340\" y=\"75\" font-size=\"11.5\" fill=\"#353127\">Glass stream</text>\n<text x=\"16\" y=\"102\" font-size=\"11.5\" fill=\"#353127\"><tspan font-weight=\"700\">PORTAL:</tspan> where the step is recorded in the Factory Portal, and on which device.</text>\n<text x=\"16\" y=\"120\" font-size=\"11.5\" fill=\"#353127\">Machine &amp; Prep and Assembly have no stage sign-off in the portal; progress comes from ESP.</text>\n<text x=\"16\" y=\"136\" font-size=\"11.5\" fill=\"#353127\">Any defect, at any step: Defect Reports (SOP-QA-002).  Safety sign-offs: SOP-SAF-001.</text>\n</g></svg>",
+ "sops": [
+  {
+   "code": "SOP-PRD-001",
+   "short": "PRD-001",
+   "group": "Production",
+   "title": "Window & Door Manufacturing Process",
+   "rev": "2.0",
+   "status": "Draft for review",
+   "area": "Production",
+   "owner": "Production Manager",
+   "parent": "-",
+   "portal": "All",
+   "effective": "1 Dec 2026",
+   "review": "1 Dec 2027",
+   "purpose": "This is the master procedure for making aluminium windows and doors at Window Makers, from pre-production through to delivery. It sets the order of the stages, names the detailed SOP for each one, and shows where the Factory Portal is used on a tablet, phone or the saw touch screen to record and sign off the work.",
+   "scope": "Applies to all production staff, leading hands, stores, drivers and the Production Manager. Each stage has its own SOP; this document ties them together. Quoting and client acceptance are covered in SOP-OFF-001.",
+   "resp": [
+    [
+     "Production Manager",
+     "Owns this SOP and the stage SOPs, releases work, closes out defects and resolves escalations."
+    ],
+    [
+     "Leading Hand / Supervisor",
+     "Runs the floor, verifies first-off pieces, deals with size changes flagged on the Saw Bench, runs toolbox talks."
+    ],
+    [
+     "Sawyer",
+     "Counts stock for the pick sheet and cuts to the cut sheet on the Saw Bench."
+    ],
+    [
+     "Stores",
+     "Receives materials and glass through Goods In and runs the supplier stock take."
+    ],
+    [
+     "Fabricators / Glaziers",
+     "Machine, assemble and glaze to drawing, and log any defect they find or cause."
+    ],
+    [
+     "Drivers / Crew",
+     "Deliver from My Day, take photos and capture the customer sign-off."
+    ],
+    [
+     "Office",
+     "Orders metal from the Saw Bench Order tab, confirms payment, books deliveries."
+    ]
+   ],
+   "materials": [],
+   "safety_lead": "Every stage SOP carries its own safety rules. No one operates a machine until their Safe Work Practice sign-off for it shows Current in the portal (SOP-SAF-001).",
+   "safety": [],
+   "pre": [
+    [
+     "Stage map and portal sign-off points",
+     "<table class=\"data\"><tr><th style=\"width:30%\">Stage</th><th style=\"width:17%\">SOP</th><th>Recorded in the portal</th><th style=\"width:17%\">Device</th></tr><tr><td>Pre-production: pick and metal order</td><td>SOP-PRD-010</td><td>Saw Bench, Pick and Order tabs</td><td>iPad, office PC</td></tr><tr><td>Receiving: aluminium, Alspec, others</td><td>SOP-PRD-002</td><td>Goods In, NCR Reports</td><td>Tablet</td></tr><tr><td>Receiving: glass</td><td>SOP-PRD-003</td><td>Goods In (Viridian), NCR Reports</td><td>Tablet</td></tr><tr><td>Cut</td><td>SOP-PRD-004</td><td>Saw Bench, Cut sheet ticks</td><td>Saw touch screen</td></tr><tr><td>Machine and prep</td><td>SOP-PRD-005</td><td>Defect Reports only</td><td>Phone or tablet</td></tr><tr><td>Assembly: windows, doors, commercial, screens</td><td>SOP-PRD-006 to 009</td><td>Defect Reports only</td><td>Phone or tablet</td></tr><tr><td>Final inspection</td><td>SOP-QA-001</td><td>Defect Reports</td><td>Phone or tablet</td></tr><tr><td>Dispatch and delivery</td><td>SOP-PRD-011</td><td>Deliveries, My Day: photos and customer sign-off</td><td>Driver's phone or tablet</td></tr><tr><td>Defects and supplier NCRs</td><td>SOP-QA-002</td><td>Defect Reports, NCR Reports</td><td>Phone or tablet</td></tr><tr><td>Safety sign-offs</td><td>SOP-SAF-001</td><td>Safety: SWP Compliance, Toolbox Talks, Safety Alerts</td><td>Tablet</td></tr><tr><td>Consumables stock take</td><td>SOP-STR-001</td><td>Supplier Ordering</td><td>Tablet</td></tr></table><div class=\"note\"><span class=\"tag\">NOTE</span> &nbsp;Machine and prep and the assembly benches have no stage sign-off in the portal yet. Progress for those stages comes from ESP and shows on the Production Status page as a live, read-only view.</div>"
+    ]
+   ],
+   "post": [],
+   "proc_title": "Procedure",
+   "proc_intro": "Stages run in this order. Follow the stage SOP for the detail.",
+   "steps": [
+    {
+     "t": "Pre-production: pick and metal order",
+     "r": "Sawyer / Office",
+     "x": "The sawyer counts the stock on hand against the job's pick sheet on the iPad and sends it to the office. The office orders the shortfall in ESP from the Order tab. See SOP-PRD-010."
+    },
+    {
+     "t": "Receiving",
+     "r": "Stores",
+     "x": "Aluminium, Alspec and other frame materials (SOP-PRD-002) and glass (SOP-PRD-003) are checked in line by line in Goods In. Problem lines are raised as NCRs with photos.",
+     "photo": {
+      "id": "PRD-001-1",
+      "cap": "Receiving bay with a delivery being checked against the tablet"
+     }
+    },
+    {
+     "t": "Cut",
+     "r": "Sawyer",
+     "x": "Cut to the cut sheet on the saw touch screen, first-off checked, each cut ticked as it is made. See SOP-PRD-004.",
+     "photo": {
+      "id": "PRD-001-2",
+      "cap": "Saw station showing the saw and the touch screen"
+     }
+    },
+    {
+     "t": "Machine and prep",
+     "r": "Operator",
+     "x": "Route, punch, drain, deburr and prep components to drawing. See SOP-PRD-005."
+    },
+    {
+     "t": "Assembly",
+     "r": "Fabricator / Glazier",
+     "x": "Assemble by product type: windows (SOP-PRD-006), doors (SOP-PRD-007), commercial (SOP-PRD-008) and screens (SOP-PRD-009). Glass is fitted at this stage.",
+     "photo": {
+      "id": "PRD-001-3",
+      "cap": "Assembly area showing the window, door, commercial and screen benches"
+     }
+    },
+    {
+     "t": "Final inspection",
+     "r": "QA / Inspector",
+     "x": "Inspect each finished unit against SOP-QA-001. A unit that fails is tagged, held and logged in Defect Reports (SOP-QA-002). It does not move to dispatch until it passes."
+    },
+    {
+     "t": "Dispatch and delivery",
+     "r": "Leading Hand / Driver",
+     "x": "Stage by delivery run, check payment, load, deliver, photograph and get the customer's sign-off on the tablet. See SOP-PRD-011.",
+     "warn": "<strong>NOT PAID.</strong> The portal shows a red NOT PAID flag but does not stop a delivery being loaded or completed. Do not load or deliver a NOT PAID job without checking with the office.",
+     "photo": {
+      "id": "PRD-001-4",
+      "cap": "Dispatch zone with units staged and labelled by delivery run"
+     }
+    }
+   ],
+   "note": "",
+   "confirm": [
+    "That the stage order and stage names match how the floor runs today.",
+    "Who marks this station's heading complete in ESP, and when (operator at the bench, Leading Hand, or office).",
+    "Whether final inspection should have its own sign-off screen in the portal (it has none today)."
+   ],
+   "records": [
+    [
+     "Pick sheet and metal order",
+     "Factory Portal, Saw Bench; ESP",
+     "Per company policy"
+    ],
+    [
+     "Goods received and NCRs",
+     "Factory Portal, Goods In and NCR Reports",
+     "Per company policy"
+    ],
+    [
+     "Cut sheet ticks",
+     "Factory Portal, Saw Bench",
+     "Per company policy"
+    ],
+    [
+     "Defect reports",
+     "Factory Portal, Defect Reports",
+     "Per company policy"
+    ],
+    [
+     "Delivery photos and customer sign-off",
+     "Factory Portal, Deliveries",
+     "Per company policy"
+    ]
+   ],
+   "history": [
+    [
+     "1.0",
+     "30 Jun 2026",
+     "Initial issue.",
+     "Production"
+    ],
+    [
+     "2.0",
+     "1 Dec 2026",
+     "Moved to the 2026 design guide. Portal and tablet sign-off steps and photo positions added.",
+     "Production"
+    ]
+   ]
+  },
+  {
+   "code": "SOP-PRD-002",
+   "short": "PRD-002",
+   "group": "Production",
+   "title": "Receiving — Aluminium, Timber & Frame Materials",
+   "rev": "2.0",
+   "status": "Draft for review",
+   "area": "Stores",
+   "owner": "Stores / Leading Hand",
+   "parent": "SOP-PRD-001",
+   "portal": "Goods In, NCR Reports",
+   "effective": "1 Dec 2026",
+   "review": "1 Dec 2027",
+   "purpose": "To set out how incoming frame materials (aluminium extrusions, timber, Alspec and other supplier profiles) are received, checked in on the tablet and stored, so that only correct, undamaged material reaches production and every shortfall is recorded with the supplier.",
+   "scope": "All inbound frame-material deliveries. Covers the Goods In tick-off on the tablet, condition checks, NCRs and storage. Glass is received under SOP-PRD-003.",
+   "resp": [
+    [
+     "Stores Person",
+     "Receives the delivery, ticks each docket line in Goods In, raises NCRs with photos, stores the material."
+    ],
+    [
+     "Leading Hand",
+     "Decides whether marginal material can be used and tells the Production Manager."
+    ],
+    [
+     "Office / Purchasing",
+     "Receives the NCR email, chases the supplier, records the supplier reference against the NCR."
+    ],
+    [
+     "Production Manager",
+     "Approves the disposition of damaged or wrong material."
+    ]
+   ],
+   "materials": [
+    "Tablet signed in to the Factory Portal",
+    "Supplier delivery docket (paper copy and PDF)",
+    "Tape measure, marker and stock labels",
+    "Racking that supports full bar lengths",
+    "PPE: gloves, safety glasses, steel-capped footwear"
+   ],
+   "safety_lead": "Long extrusions and timber are heavy and awkward. Use two people or a mechanical aid for long or bundled lengths, and keep clear of forklift movements in the receiving bay.",
+   "safety": [
+    "Wear gloves: extrusion ends and edges are sharp.",
+    "Keep the bay and walkways clear while unloading.",
+    "Do not stack material so that it can bow, fall or block an exit."
+   ],
+   "pre": [],
+   "post": [],
+   "proc_title": "Procedure",
+   "proc_intro": "Do every step when the delivery arrives, before any of it is released to the floor.",
+   "steps": [
+    {
+     "t": "Load the docket into Goods In",
+     "r": "Stores / Office",
+     "x": "Each delivery is logged from the supplier's docket. Goods In has a tab for each main supplier.",
+     "portal": [
+      "Tap <span class=\"ui\">&ldquo;Sign In&rdquo;</span>, pick your name under <span class=\"ui\">&ldquo;Select your name&rdquo;</span>, type your password and tap <span class=\"ui\">&ldquo;Sign In&rdquo;</span>.",
+      "Open <span class=\"ui\">&ldquo;Goods In&rdquo;</span> and tap the supplier tab (<span class=\"ui\">&ldquo;AWS&rdquo;</span> or <span class=\"ui\">&ldquo;Alspec&rdquo;</span>).",
+      "On <span class=\"ui\">&ldquo;Receive a delivery&rdquo;</span> set <span class=\"ui\">&ldquo;Delivery date (optional)&rdquo;</span> and drop or select the docket PDF. The lines are read in automatically and the delivery shows as Pending."
+     ],
+     "ptag": "On the tablet",
+     "photo": {
+      "id": "PRD-002-1",
+      "cap": "Tablet showing the Goods In page with a docket loaded"
+     }
+    },
+    {
+     "t": "Check each line against what arrived",
+     "r": "Stores",
+     "x": "With the delivery in front of you, check profile code, finish or colour, length and quantity for every line.",
+     "portal": [
+      "Open the delivery from <span class=\"ui\">&ldquo;Incoming deliveries&rdquo;</span>.",
+      "For each line tick <span class=\"ui\">&ldquo;Received&rdquo;</span> and enter <span class=\"ui\">&ldquo;Qty received&rdquo;</span>. Use <span class=\"ui\">&ldquo;Mark all received&rdquo;</span> only when you have checked every line.",
+      "A short quantity is flagged automatically and the delivery status becomes Discrepancy."
+     ],
+     "ptag": "On the tablet",
+     "photo": {
+      "id": "PRD-002-2",
+      "cap": "Stores person checking a bundle label against the tablet"
+     }
+    },
+    {
+     "t": "Inspect condition",
+     "r": "Stores",
+     "x": "Look for scratches, dents, bow or twist, corrosion and torn wrapping before the bundle is put away. Check powder-coat colour against the docket.",
+     "photo": {
+      "id": "PRD-002-3",
+      "cap": "Close-up of an extrusion end and finish being inspected"
+     }
+    },
+    {
+     "t": "Raise an NCR for any problem line",
+     "r": "Stores",
+     "x": "Damaged, short, or wrong material is reported from the line itself so the office gets one email with the detail and photos.",
+     "portal": [
+      "On the problem line tick <span class=\"ui\">&ldquo;Raise NCR for this line&rdquo;</span>.",
+      "Choose the <span class=\"ui\">&ldquo;NCR reason&rdquo;</span>: Damaged, Short supplied, Wrong item or Other. Enter <span class=\"ui\">&ldquo;Qty affected&rdquo;</span> and a <span class=\"ui\">&ldquo;Note&rdquo;</span>.",
+      "Add photos of the damage and the label.",
+      "Tap <span class=\"ui\">&ldquo;Raise N NCR(s) &amp; send one email&rdquo;</span>. The office is emailed."
+     ],
+     "ptag": "On the tablet",
+     "photo": {
+      "id": "PRD-002-4",
+      "cap": "Damaged extrusion being photographed with the tablet"
+     }
+    },
+    {
+     "t": "Quarantine and store",
+     "r": "Stores",
+     "x": "Tag NCR material and keep it apart from good stock. Store good material by profile, fully supported so it cannot bow, with the finish protected and the label facing out.",
+     "photo": {
+      "id": "PRD-002-5",
+      "cap": "Extrusion racking, labelled by profile, plus the quarantine area"
+     }
+    }
+   ],
+   "note": "Goods In has tabs for AWS, Alspec and Viridian. For timber and other suppliers with no tab, check the delivery against the paper docket and log any problem from <span class=\"ui\">&ldquo;NCR Reports&rdquo;</span> &gt; <span class=\"ui\">&ldquo;Log an NCR&rdquo;</span>.",
+   "confirm": [
+    "Who loads the docket PDF into Goods In: stores at the tablet, or the office when the docket is emailed.",
+    "Whether timber and other suppliers should get their own Goods In tab."
+   ],
+   "records": [
+    [
+     "Delivery and line tick-off",
+     "Factory Portal, Goods In",
+     "Per company policy"
+    ],
+    [
+     "NCR (NCR-YYYY-NNN) and photos",
+     "Factory Portal, NCR Reports",
+     "Per company policy"
+    ],
+    [
+     "Docket PDF",
+     "Stored with the delivery in Goods In",
+     "Per company policy"
+    ]
+   ],
+   "history": [
+    [
+     "1.0",
+     "21 Jul 2026",
+     "Initial issue.",
+     "Production"
+    ],
+    [
+     "2.0",
+     "1 Dec 2026",
+     "Moved to the 2026 design guide. Portal and tablet sign-off steps and photo positions added.",
+     "Production"
+    ]
+   ]
+  },
+  {
+   "code": "SOP-PRD-003",
+   "short": "PRD-003",
+   "group": "Production",
+   "title": "Receiving — Glass",
+   "rev": "2.0",
+   "status": "Draft for review",
+   "area": "Stores",
+   "owner": "Stores / Glazier",
+   "parent": "SOP-PRD-001",
+   "portal": "Goods In, NCR Reports",
+   "effective": "1 Dec 2026",
+   "review": "1 Dec 2027",
+   "purpose": "To set out how glass is received, checked in on the tablet and racked safely, so that only sound glass of the right type and size reaches assembly and every breakage or shortfall is recorded with the supplier.",
+   "scope": "All incoming glass. Covers the Goods In tick-off, inspection, NCRs and racking. Glass is fitted during assembly (SOP-PRD-006 to 009).",
+   "resp": [
+    [
+     "Stores / Glazier",
+     "Receives and inspects glass, ticks each line in Goods In, raises NCRs with photos, racks it by job."
+    ],
+    [
+     "Leading Hand",
+     "Prioritises replacement glass for live jobs."
+    ],
+    [
+     "Office / Purchasing",
+     "Receives the NCR email, orders replacements, records the supplier reference."
+    ]
+   ],
+   "materials": [
+    "Tablet signed in to the Factory Portal",
+    "Supplier docket (paper copy and PDF)",
+    "Glass racks or A-frames with interleaving",
+    "Suction lifters for large panes",
+    "PPE: cut-resistant gloves, safety glasses, closed footwear, arm guards"
+   ],
+   "safety_lead": "Glass is a serious cut and crush hazard. Wear cut-resistant gloves and eye protection, use a suction lifter or two people for large panes, and never leave glass standing unsupported.",
+   "safety": [
+    "Store glass upright in racks at a safe lean, chocked so it cannot slide.",
+    "Isolate broken glass and clean it up straight away with a broom and pan, never by hand.",
+    "Clear a path before carrying glass through the factory."
+   ],
+   "pre": [],
+   "post": [],
+   "proc_title": "Procedure",
+   "proc_intro": "Do every step when the glass arrives, before it is racked for production.",
+   "steps": [
+    {
+     "t": "Load the docket into Goods In",
+     "r": "Stores / Office",
+     "x": "Glass deliveries are logged under the glass supplier's tab.",
+     "portal": [
+      "Tap <span class=\"ui\">&ldquo;Sign In&rdquo;</span>, pick your name under <span class=\"ui\">&ldquo;Select your name&rdquo;</span>, type your password and tap <span class=\"ui\">&ldquo;Sign In&rdquo;</span>.",
+      "Open <span class=\"ui\">&ldquo;Goods In&rdquo;</span> and tap <span class=\"ui\">&ldquo;Viridian&rdquo;</span>.",
+      "On <span class=\"ui\">&ldquo;Receive a delivery&rdquo;</span> drop or select the docket PDF. The delivery shows as Pending."
+     ],
+     "ptag": "On the tablet"
+    },
+    {
+     "t": "Check each pane against the docket",
+     "r": "Stores / Glazier",
+     "x": "Check type (toughened, laminated, obscure, coated), size and quantity for every line. Check the job reference on cut-to-size glass.",
+     "portal": [
+      "Open the delivery from <span class=\"ui\">&ldquo;Incoming deliveries&rdquo;</span>.",
+      "Tick <span class=\"ui\">&ldquo;Received&rdquo;</span> and enter <span class=\"ui\">&ldquo;Qty received&rdquo;</span> for each line.",
+      "A short quantity is flagged automatically."
+     ],
+     "ptag": "On the tablet",
+     "photo": {
+      "id": "PRD-003-1",
+      "cap": "Glazier checking a pane label against the tablet at the glass truck or rack"
+     }
+    },
+    {
+     "t": "Inspect condition",
+     "r": "Stores / Glazier",
+     "x": "Check each pane for chips, cracks, scratches, edge damage and coating faults. Anything not sound is not accepted into stock.",
+     "photo": {
+      "id": "PRD-003-2",
+      "cap": "Close-up of a glass edge and corner being inspected"
+     }
+    },
+    {
+     "t": "Raise an NCR for breakage or wrong glass",
+     "r": "Stores / Glazier",
+     "x": "Report it from the line so the replacement can be ordered the same day.",
+     "portal": [
+      "Tick <span class=\"ui\">&ldquo;Raise NCR for this line&rdquo;</span> and choose the <span class=\"ui\">&ldquo;NCR reason&rdquo;</span>.",
+      "Enter <span class=\"ui\">&ldquo;Qty affected&rdquo;</span> and a <span class=\"ui\">&ldquo;Note&rdquo;</span>, and add photos of the damage and the label.",
+      "Tap <span class=\"ui\">&ldquo;Raise N NCR(s) &amp; send one email&rdquo;</span>."
+     ],
+     "ptag": "On the tablet",
+     "photo": {
+      "id": "PRD-003-3",
+      "cap": "Chipped or cracked pane being photographed, label in shot"
+     }
+    },
+    {
+     "t": "Rack safely by job",
+     "r": "Stores / Glazier",
+     "x": "Rack upright by job, interleaved and protected, where it will not be knocked or overloaded. Keep NCR glass tagged and apart.",
+     "photo": {
+      "id": "PRD-003-4",
+      "cap": "Glass rack with panes stored by job and chocked"
+     }
+    }
+   ],
+   "note": "",
+   "confirm": [
+    "Who loads the docket PDF into Goods In.",
+    "Whether any glass supplier other than Viridian needs a Goods In tab."
+   ],
+   "records": [
+    [
+     "Delivery and line tick-off",
+     "Factory Portal, Goods In",
+     "Per company policy"
+    ],
+    [
+     "NCR (NCR-YYYY-NNN) and photos",
+     "Factory Portal, NCR Reports",
+     "Per company policy"
+    ]
+   ],
+   "history": [
+    [
+     "1.0",
+     "21 Jul 2026",
+     "Initial issue.",
+     "Production"
+    ],
+    [
+     "2.0",
+     "1 Dec 2026",
+     "Moved to the 2026 design guide. Portal and tablet sign-off steps and photo positions added.",
+     "Production"
+    ]
+   ]
+  },
+  {
+   "code": "SOP-PRD-004",
+   "short": "PRD-004",
+   "group": "Production",
+   "title": "Cut",
+   "rev": "2.0",
+   "status": "Draft for review",
+   "area": "Production",
+   "owner": "Leading Hand",
+   "parent": "SOP-PRD-001",
+   "portal": "Saw Bench (Cut)",
+   "effective": "1 Dec 2026",
+   "review": "1 Dec 2027",
+   "purpose": "To cut frame components accurately to the cut sheet on the saw touch screen, tick each cut as it is made, and deal correctly with items on hold and late size changes, so machining and assembly receive correct, labelled parts.",
+   "scope": "Saw operators cutting aluminium and timber frame components. Covers the Saw Bench cut sheet, machine setup, first-off check, cutting, ticking off, holds, size changes and offcuts. Counting stock for the pick sheet is SOP-PRD-010.",
+   "resp": [
+    [
+     "Sawyer",
+     "Sets up the saw, checks the first-off, cuts to the cut sheet and ticks each cut on the touch screen."
+    ],
+    [
+     "Leading Hand / Supervisor",
+     "Verifies the first-off, deals with the Sizes changed box and marks it as dealt with, updates a cut sheet from vQuote."
+    ],
+    [
+     "Any staff member",
+     "May put an item on hold when its size is not confirmed. The screen asks before it does so."
+    ],
+    [
+     "Maintenance",
+     "Keeps the saw, stops and blades in good order."
+    ]
+   ],
+   "materials": [
+    "Saw touch screen showing the Saw Bench",
+    "Double-mitre saw with guards",
+    "Calibrated tape, stops and square",
+    "Coolant or lubricant and the correct blade",
+    "Job labels",
+    "PPE: eye and hearing protection, gloves for handling only"
+   ],
+   "safety_lead": "Powered saws cause severe injuries. Keep all guards in place, keep hands well clear of the blade, never reach past a running blade, and isolate the saw before changing a blade or clearing a jam.",
+   "safety": [
+    "Eye and hearing protection at the saw at all times.",
+    "Clamp material against the fence and stops. No freehand cuts.",
+    "Keep offcuts and swarf off the floor around the saw."
+   ],
+   "pre": [],
+   "post": [],
+   "proc_title": "Procedure",
+   "proc_intro": "Jobs appear on the Cut list on their own from ESP. Do not cut from memory or from an old printout: the touch screen holds the current plan.",
+   "steps": [
+    {
+     "t": "Open the job's cut sheet",
+     "r": "Sawyer",
+     "x": "The Cut list shows ESP jobs whose Cut heading is not finished, in blocks by production week, soonest first. Weeks already past show in red and this week in green.",
+     "portal": [
+      "On the saw touch screen open the Saw Bench and tap the <span class=\"ui\">&ldquo;Cut&rdquo;</span> tile.",
+      "Open the job. The cut sheet lists every extrusion in the same order as the vQuote cutting plan, with the next bar to cut highlighted.",
+      "Tap <span class=\"ui\">&ldquo;Refresh&rdquo;</span> if a job you expect is missing. It pulls ESP and vQuote straight away."
+     ],
+     "ptag": "On the tablet",
+     "photo": {
+      "id": "PRD-004-1",
+      "cap": "Saw touch screen showing the Cut list by production week"
+     }
+    },
+    {
+     "t": "Check for size changes before cutting",
+     "r": "Sawyer / Supervisor",
+     "x": "If vQuote's cutting plan has changed, the cut sheet is swapped to the new plan and a red <strong>Sizes changed in vQuote</strong> box lists what changed. A piece already cut at the old size is marked to recut or reorder. Stop and get the supervisor.",
+     "portal": [
+      "Read every line in the red box. Tap <span class=\"ui\">&ldquo;Show the first changed cut&rdquo;</span> to jump to it.",
+      "Recut or set aside any piece flagged as already cut at the old size.",
+      "Supervisor: once every change is handled, tap <span class=\"ui\">&ldquo;Mark as dealt with&rdquo;</span>.",
+      "If the banner says vQuote has a newer version, the supervisor taps <span class=\"ui\">&ldquo;Update from vQuote&rdquo;</span>. Ticks carry over."
+     ],
+     "ptag": "On the tablet",
+     "photo": {
+      "id": "PRD-004-S1",
+      "cap": "Screenshot: Saw Bench cut sheet with a Sizes changed in vQuote box. Item 28 was already cut at the old size and must be recut or reordered.",
+      "wide": true
+     }
+    },
+    {
+     "t": "Set up the saw",
+     "r": "Sawyer",
+     "x": "Check the blade, set the angle and stops for the profile, and confirm coolant. Draw the bar shown on the cut sheet, checking extrusion number, finish and bar length.",
+     "photo": {
+      "id": "PRD-004-2",
+      "cap": "Saw set up with stops and the correct bar loaded"
+     }
+    },
+    {
+     "t": "First-off check",
+     "r": "Sawyer / Leading Hand",
+     "x": "Cut the first piece of each profile and measure length (within 1 mm), angle and squareness before running the rest. Correct the setup if it is out.",
+     "photo": {
+      "id": "PRD-004-3",
+      "cap": "First-off piece being measured with tape and square"
+     }
+    },
+    {
+     "t": "Cut and tick",
+     "r": "Sawyer",
+     "x": "Cut each bar to the lengths shown, label every piece with the job number and window or door number (W101, D202A), and tick it off as you go so the screen always shows what is left.",
+     "portal": [
+      "Tick each cut as it is made, or tick <span class=\"ui\">&ldquo;Whole bar cut&rdquo;</span> when every cut on the bar is done.",
+      "A bar counts as cut when every cut that is not on hold is ticked.",
+      "A piece longer than the stock bar shows the part actually cut from each length."
+     ],
+     "ptag": "On the tablet",
+     "photo": {
+      "id": "PRD-004-4",
+      "cap": "Cut pieces labelled with job and window number on the trolley"
+     }
+    },
+    {
+     "t": "Items on hold",
+     "r": "Any staff / Supervisor",
+     "x": "When a window or door size is not confirmed, the item is put on hold. Its pieces are struck off the cut sheet and bars only for that item drop out. When it is switched back on, bars already cut show the pieces still to cut from the offcut.",
+     "portal": [
+      "Tap the item in the summary at the top of the cut sheet and confirm when asked.",
+      "Tap it again to put it back once the size is confirmed."
+     ],
+     "ptag": "On the tablet"
+    },
+    {
+     "t": "Offcuts and waste",
+     "r": "Sawyer",
+     "x": "Send scrap to the recycling bin. Keep usable offcuts racked by profile and finish: the pick sheet flags bars where an offcut will do.",
+     "photo": {
+      "id": "PRD-004-5",
+      "cap": "Offcut rack sorted by profile and finish"
+     }
+    }
+   ],
+   "note": "",
+   "confirm": [
+    "First-off tolerance of 1 mm on length.",
+    "Whether offcuts are recorded anywhere, or simply racked."
+   ],
+   "records": [
+    [
+     "Cut ticks and holds",
+     "Factory Portal, Saw Bench",
+     "Per company policy"
+    ],
+    [
+     "Size-change record",
+     "Factory Portal, Saw Bench (Sizes changed box)",
+     "Per company policy"
+    ],
+    [
+     "Defect reports",
+     "Factory Portal, Defect Reports",
+     "Per company policy"
+    ]
+   ],
+   "history": [
+    [
+     "1.0",
+     "21 Jul 2026",
+     "Initial issue.",
+     "Production"
+    ],
+    [
+     "2.0",
+     "1 Dec 2026",
+     "Moved to the 2026 design guide. Portal and tablet sign-off steps and photo positions added.",
+     "Production"
+    ]
+   ]
+  },
+  {
+   "code": "SOP-PRD-005",
+   "short": "PRD-005",
+   "group": "Production",
+   "title": "Machine & Prep",
+   "rev": "2.0",
+   "status": "Draft for review",
+   "area": "Production",
+   "owner": "Leading Hand",
+   "parent": "SOP-PRD-001",
+   "portal": "Production Status (view), Defect Reports",
+   "effective": "1 Dec 2026",
+   "review": "1 Dec 2027",
+   "purpose": "To machine and prepare cut components (routing, punching, drainage, hardware preparation, deburring and gaskets) so parts reach assembly fully prepped and to drawing, and to record any defect on the tablet at the point it is found.",
+   "scope": "Machinists and copy-router or CNC operators. Covers checking parts, tooling setup, machining, deburring, gasket fitting and defect logging.",
+   "resp": [
+    [
+     "Machine Operator",
+     "Sets up tooling, machines to drawing, deburrs, fits gaskets, checks the first piece, logs defects."
+    ],
+    [
+     "Leading Hand",
+     "Verifies setup and feature positions before the batch runs."
+    ],
+    [
+     "Maintenance",
+     "Maintains tooling, jigs and machines."
+    ]
+   ],
+   "materials": [
+    "Works order and shop drawing with the hole and slot schedule",
+    "Copy router or CNC and punch tooling",
+    "Drills, jigs and templates",
+    "Deburring tools",
+    "Gaskets or wedge as specified",
+    "Phone or tablet for Defect Reports",
+    "PPE: eye protection, gloves"
+   ],
+   "safety_lead": "Routers, punches and drills grab and cut. Keep guards in place, clamp components, keep hands clear of cutters and isolate the machine before changing tooling.",
+   "safety": [
+    "Wear eye protection and keep swarf clear of moving parts.",
+    "Never clear a jam or change tooling on a live machine.",
+    "Support long components so they cannot swing or fall."
+   ],
+   "pre": [],
+   "post": [],
+   "proc_title": "Procedure",
+   "proc_intro": "Machine to the drawing. Verify the first piece before running the batch.",
+   "steps": [
+    {
+     "t": "Check the job and parts",
+     "r": "Operator",
+     "x": "Confirm the cut parts and labels match the job, and read the hole, slot and hardware schedule from the drawing. The portal <span class=\"ui\">&ldquo;Production Status&rdquo;</span> page shows this week's jobs live from ESP if you need to check priority."
+    },
+    {
+     "t": "Set up tooling or jig",
+     "r": "Operator",
+     "x": "Fit the tooling, punch or jig for the features and confirm alignment.",
+     "photo": {
+      "id": "PRD-005-1",
+      "cap": "Copy router or punch set up with the jig in place"
+     }
+    },
+    {
+     "t": "Verify the first piece",
+     "r": "Operator / Leading Hand",
+     "x": "Machine one piece and check every feature position against the template or drawing before the batch is released.",
+     "photo": {
+      "id": "PRD-005-2",
+      "cap": "First machined piece being checked against the template"
+     }
+    },
+    {
+     "t": "Machine features",
+     "r": "Operator",
+     "x": "Machine lock cases, keeps, drainage and weep slots, screw ports and hardware cut-outs to the drawing. Drainage that is not punched is one of the most common defects: check every sill.",
+     "photo": {
+      "id": "PRD-005-3",
+      "cap": "Sill showing correctly punched drainage slots"
+     }
+    },
+    {
+     "t": "Deburr and clean",
+     "r": "Operator",
+     "x": "Deburr all machined edges and remove swarf so parts are clean and safe to handle."
+    },
+    {
+     "t": "Fit gaskets and stage for assembly",
+     "r": "Operator",
+     "x": "Fit gaskets or wedge where specified and stage the prepped parts, still labelled, for the assembly bench."
+    },
+    {
+     "t": "Log any defect",
+     "r": "Whoever finds it",
+     "x": "If a part arrives wrong from the saw, or is damaged or mis-machined here, log it before carrying on. The form has a tick box for a defect reported by the person who did the work, on the day.",
+     "portal": [
+      "Scan the Defect Reports QR code at the bench, or open <span class=\"ui\">&ldquo;Defect Reports&rdquo;</span> from the menu, and sign in.",
+      "On <span class=\"ui\">&ldquo;Log a defect&rdquo;</span> set <span class=\"ui\">&ldquo;Where was it found&rdquo;</span> and enter the <span class=\"ui\">&ldquo;Job number&rdquo;</span>.",
+      "Fill in <span class=\"ui\">&ldquo;Who did the work&rdquo;</span>, pick the <span class=\"ui\">&ldquo;Defect type&rdquo;</span>, and describe <span class=\"ui\">&ldquo;What was found&rdquo;</span>.",
+      "Add <span class=\"ui\">&ldquo;Photos&rdquo;</span> and tap <span class=\"ui\">&ldquo;Submit defect report&rdquo;</span>. Note the DEF number shown."
+     ],
+     "ptag": "On your phone or tablet"
+    }
+   ],
+   "note": "The portal has no stage sign-off for this station. The Production Status page is a live, read-only view of ESP. Stage completion is recorded against the job's heading in ESP.",
+   "confirm": [
+    "Who marks this station's heading complete in ESP, and when (operator at the bench, Leading Hand, or office)."
+   ],
+   "records": [
+    [
+     "Production progress",
+     "ESP (shown read-only on the portal Production Status page)",
+     "Per company policy"
+    ],
+    [
+     "Defect reports (DEF-YYYY-NNN)",
+     "Factory Portal, Defect Reports",
+     "Per company policy"
+    ],
+    [
+     "Final inspection result",
+     "As set out in SOP-QA-001",
+     "Per company policy"
+    ]
+   ],
+   "history": [
+    [
+     "1.0",
+     "21 Jul 2026",
+     "Initial issue.",
+     "Production"
+    ],
+    [
+     "2.0",
+     "1 Dec 2026",
+     "Moved to the 2026 design guide. Portal and tablet sign-off steps and photo positions added.",
+     "Production"
+    ]
+   ]
+  },
+  {
+   "code": "SOP-PRD-006",
+   "short": "PRD-006",
+   "group": "Production",
+   "title": "Assembly — Windows",
+   "rev": "2.0",
+   "status": "Draft for review",
+   "area": "Production",
+   "owner": "Leading Hand",
+   "parent": "SOP-PRD-001",
+   "portal": "Production Status (view), Defect Reports",
+   "effective": "1 Dec 2026",
+   "review": "1 Dec 2027",
+   "purpose": "To assemble aluminium windows (sliding, awning, casement and fixed) to specification, correctly glazed and with smooth, secure hardware, ready for final inspection.",
+   "scope": "Window fabricators and glaziers. Covers kitting, frame assembly, hardware, glazing, sash fit and finishing.",
+   "resp": [
+    [
+     "Fabricator / Glazier",
+     "Builds the unit to drawing, fits hardware and glass, self-checks, logs defects."
+    ],
+    [
+     "Leading Hand",
+     "Confirms the kit and resolves fit or component problems."
+    ],
+    [
+     "QA / Inspector",
+     "Carries out final inspection under SOP-QA-001."
+    ]
+   ],
+   "materials": [
+    "Works order and shop drawing",
+    "Prepped frame components and sashes",
+    "Hardware kit: locks, cams, rollers or hinges, restrictors",
+    "Glass allocated to the job",
+    "Flyscreens, gaskets, packers and beads",
+    "Crimping or assembly press and hand tools",
+    "Phone or tablet for Defect Reports",
+    "PPE: gloves, eye protection"
+   ],
+   "safety_lead": "Handle glass with cut-resistant gloves and eye protection and use two people for larger units. Keep fingers clear of the press and crimp points.",
+   "safety": [
+    "Two-person lift for large or awkward units.",
+    "Hands clear of press and crimp points.",
+    "Keep the glazing bench clear of offcuts and swarf."
+   ],
+   "pre": [],
+   "post": [],
+   "proc_title": "Procedure",
+   "proc_intro": "Build to the works order and drawing for this job. Self-check before handing over.",
+   "steps": [
+    {
+     "t": "Kit check",
+     "r": "Fabricator",
+     "x": "Confirm every frame component, the hardware, the glass and the screen for the job are present and correct before starting. Wrong parts fitted is a logged defect type: check part numbers now.",
+     "photo": {
+      "id": "PRD-006-1",
+      "cap": "Window kit laid out on the bench with the works order"
+     }
+    },
+    {
+     "t": "Frame assembly",
+     "r": "Fabricator",
+     "x": "Crimp or screw the corners and check the frame is square (diagonals within 2 mm) with corners tight and flush. Check couplings are fully seated.",
+     "photo": {
+      "id": "PRD-006-2",
+      "cap": "Frame corner being crimped, and diagonals being measured"
+     }
+    },
+    {
+     "t": "Hardware",
+     "r": "Fabricator",
+     "x": "Fit locks, cams, rollers or hinges and restrictors to the schedule, then operate each one."
+    },
+    {
+     "t": "Glazing",
+     "r": "Glazier",
+     "x": "Check glass type and orientation, set packers, fit the glass and snap beads in evenly. No rattle, seals intact.",
+     "photo": {
+      "id": "PRD-006-3",
+      "cap": "Glass being set on packers and beads fitted"
+     }
+    },
+    {
+     "t": "Sash fit and adjustment",
+     "r": "Fabricator",
+     "x": "Fit and adjust sashes or vents for smooth travel, even margins and an effective weatherseal."
+    },
+    {
+     "t": "Flyscreen and trims",
+     "r": "Fabricator",
+     "x": "Fit flyscreens and trims as specified."
+    },
+    {
+     "t": "Clean, self-check and hand to inspection",
+     "r": "Fabricator",
+     "x": "Operate the finished unit through its full range, clean frame and glass, check the job label, and hand over for final inspection under SOP-QA-001.",
+     "photo": {
+      "id": "PRD-006-4",
+      "cap": "Finished window unit, cleaned and labelled, ready for inspection"
+     }
+    },
+    {
+     "t": "Log any defect",
+     "r": "Whoever finds it",
+     "x": "Log a defect when you find one or cause one, before the unit moves on. Pick the place it was found: At the bench, Next stage or Before loading.",
+     "portal": [
+      "Scan the Defect Reports QR code at the bench, or open <span class=\"ui\">&ldquo;Defect Reports&rdquo;</span> from the menu, and sign in.",
+      "On <span class=\"ui\">&ldquo;Log a defect&rdquo;</span> set <span class=\"ui\">&ldquo;Where was it found&rdquo;</span> and enter the <span class=\"ui\">&ldquo;Job number&rdquo;</span>.",
+      "Fill in <span class=\"ui\">&ldquo;Who did the work&rdquo;</span>, pick the <span class=\"ui\">&ldquo;Defect type&rdquo;</span>, and describe <span class=\"ui\">&ldquo;What was found&rdquo;</span>.",
+      "Add <span class=\"ui\">&ldquo;Photos&rdquo;</span> and tap <span class=\"ui\">&ldquo;Submit defect report&rdquo;</span>. Note the DEF number shown."
+     ],
+     "ptag": "On your phone or tablet"
+    }
+   ],
+   "note": "The portal has no stage sign-off for this station. The Production Status page is a live, read-only view of ESP. Stage completion is recorded against the job's heading in ESP.",
+   "confirm": [
+    "Who marks this station's heading complete in ESP, and when (operator at the bench, Leading Hand, or office).",
+    "Squareness tolerance of 2 mm across the diagonals."
+   ],
+   "records": [
+    [
+     "Production progress",
+     "ESP (shown read-only on the portal Production Status page)",
+     "Per company policy"
+    ],
+    [
+     "Defect reports (DEF-YYYY-NNN)",
+     "Factory Portal, Defect Reports",
+     "Per company policy"
+    ],
+    [
+     "Final inspection result",
+     "As set out in SOP-QA-001",
+     "Per company policy"
+    ]
+   ],
+   "history": [
+    [
+     "1.0",
+     "21 Jul 2026",
+     "Initial issue.",
+     "Production"
+    ],
+    [
+     "2.0",
+     "1 Dec 2026",
+     "Moved to the 2026 design guide. Portal and tablet sign-off steps and photo positions added.",
+     "Production"
+    ]
+   ]
+  },
+  {
+   "code": "SOP-PRD-007",
+   "short": "PRD-007",
+   "group": "Production",
+   "title": "Assembly — Doors",
+   "rev": "2.0",
+   "status": "Draft for review",
+   "area": "Production",
+   "owner": "Leading Hand",
+   "parent": "SOP-PRD-001",
+   "portal": "Production Status (view), Defect Reports",
+   "effective": "1 Dec 2026",
+   "review": "1 Dec 2027",
+   "purpose": "To assemble aluminium doors (sliding, hinged, stacker and French) to specification, correctly glazed, with even margins and smooth, secure operation, ready for final inspection.",
+   "scope": "Door fabricators and glaziers. Covers kitting, frame and leaf assembly, hardware, glazing, hanging and adjustment.",
+   "resp": [
+    [
+     "Fabricator / Glazier",
+     "Builds the unit to drawing, fits hardware and glass, self-checks, logs defects."
+    ],
+    [
+     "Leading Hand",
+     "Confirms the kit and resolves fit or component problems."
+    ],
+    [
+     "QA / Inspector",
+     "Carries out final inspection under SOP-QA-001."
+    ]
+   ],
+   "materials": [
+    "Works order and shop drawing",
+    "Prepped jamb, frame and leaf components",
+    "Hardware kit: locks, hinges or rollers, handles, closers, interlocks",
+    "Glass allocated to the job",
+    "Screens, gaskets, packers and beads",
+    "Assembly press and hand tools",
+    "Phone or tablet for Defect Reports",
+    "PPE: gloves, eye protection"
+   ],
+   "safety_lead": "Door units are heavy. Use two people or a mechanical aid to handle and hang leaves, handle glass with cut-resistant gloves, and keep clear of press and crimp points.",
+   "safety": [
+    "Two-person lift for leaves and assembled units.",
+    "Fingers clear of hinge, roller and press pinch points.",
+    "Support the leaf while hanging and adjusting."
+   ],
+   "pre": [],
+   "post": [],
+   "proc_title": "Procedure",
+   "proc_intro": "Build to the works order and drawing for this job. Self-check before handing over.",
+   "steps": [
+    {
+     "t": "Kit check",
+     "r": "Fabricator",
+     "x": "Confirm frame, jamb and leaf components, hardware, glass and screens are present and correct for the job.",
+     "photo": {
+      "id": "PRD-007-1",
+      "cap": "Door kit laid out with the works order"
+     }
+    },
+    {
+     "t": "Frame and jamb assembly",
+     "r": "Fabricator",
+     "x": "Assemble the frame, crimp or screw corners and check square (diagonals within 2 mm).",
+     "photo": {
+      "id": "PRD-007-2",
+      "cap": "Door frame assembled on the bench with diagonals being checked"
+     }
+    },
+    {
+     "t": "Leaf or panel assembly",
+     "r": "Fabricator",
+     "x": "Assemble the leaf or panel and check it is square and true."
+    },
+    {
+     "t": "Hardware",
+     "r": "Fabricator",
+     "x": "Fit locks, hinges or rollers, handles, closers and interlocks to the schedule and operate each one.",
+     "photo": {
+      "id": "PRD-007-3",
+      "cap": "Lock and roller hardware fitted to a door leaf"
+     }
+    },
+    {
+     "t": "Glazing",
+     "r": "Glazier",
+     "x": "Check glass type and orientation, set packers, fit the glass and snap beads in evenly. No rattle, seals intact."
+    },
+    {
+     "t": "Hang and adjust",
+     "r": "Fabricator",
+     "x": "Fit the leaf to the frame and adjust for even margins, smooth operation and effective weatherseals. Fit screens where specified.",
+     "photo": {
+      "id": "PRD-007-4",
+      "cap": "Leaf hung in the frame showing even margins"
+     }
+    },
+    {
+     "t": "Clean, self-check and hand to inspection",
+     "r": "Fabricator",
+     "x": "Operate the finished unit through its full range, clean frame and glass, check the job label, and hand over for final inspection under SOP-QA-001.",
+     "photo": {
+      "id": "PRD-007-5",
+      "cap": "Finished door unit, cleaned and labelled, ready for inspection"
+     }
+    },
+    {
+     "t": "Log any defect",
+     "r": "Whoever finds it",
+     "x": "Log a defect when you find one or cause one, before the unit moves on. Pick the place it was found: At the bench, Next stage or Before loading.",
+     "portal": [
+      "Scan the Defect Reports QR code at the bench, or open <span class=\"ui\">&ldquo;Defect Reports&rdquo;</span> from the menu, and sign in.",
+      "On <span class=\"ui\">&ldquo;Log a defect&rdquo;</span> set <span class=\"ui\">&ldquo;Where was it found&rdquo;</span> and enter the <span class=\"ui\">&ldquo;Job number&rdquo;</span>.",
+      "Fill in <span class=\"ui\">&ldquo;Who did the work&rdquo;</span>, pick the <span class=\"ui\">&ldquo;Defect type&rdquo;</span>, and describe <span class=\"ui\">&ldquo;What was found&rdquo;</span>.",
+      "Add <span class=\"ui\">&ldquo;Photos&rdquo;</span> and tap <span class=\"ui\">&ldquo;Submit defect report&rdquo;</span>. Note the DEF number shown."
+     ],
+     "ptag": "On your phone or tablet"
+    }
+   ],
+   "note": "The portal has no stage sign-off for this station. The Production Status page is a live, read-only view of ESP. Stage completion is recorded against the job's heading in ESP.",
+   "confirm": [
+    "Who marks this station's heading complete in ESP, and when (operator at the bench, Leading Hand, or office).",
+    "Squareness tolerance of 2 mm across the diagonals."
+   ],
+   "records": [
+    [
+     "Production progress",
+     "ESP (shown read-only on the portal Production Status page)",
+     "Per company policy"
+    ],
+    [
+     "Defect reports (DEF-YYYY-NNN)",
+     "Factory Portal, Defect Reports",
+     "Per company policy"
+    ],
+    [
+     "Final inspection result",
+     "As set out in SOP-QA-001",
+     "Per company policy"
+    ]
+   ],
+   "history": [
+    [
+     "1.0",
+     "21 Jul 2026",
+     "Initial issue.",
+     "Production"
+    ],
+    [
+     "2.0",
+     "1 Dec 2026",
+     "Moved to the 2026 design guide. Portal and tablet sign-off steps and photo positions added.",
+     "Production"
+    ]
+   ]
+  },
+  {
+   "code": "SOP-PRD-008",
+   "short": "PRD-008",
+   "group": "Production",
+   "title": "Assembly — Commercial",
+   "rev": "2.0",
+   "status": "Draft for review",
+   "area": "Production",
+   "owner": "Leading Hand",
+   "parent": "SOP-PRD-001",
+   "portal": "Production Status (view), Defect Reports",
+   "effective": "1 Dec 2026",
+   "review": "1 Dec 2027",
+   "purpose": "To fabricate and assemble commercial units (shopfronts, framing, commercial doors and fixed or awning commercial units) to the shop drawings and engineering, ready for final inspection and factory or site glazing.",
+   "scope": "Commercial fabricators. Covers drawing review, kitting, frame, mullion and transom assembly, hardware and fixings, glazing and dimensional checks.",
+   "resp": [
+    [
+     "Fabricator / Glazier",
+     "Builds the unit to drawing, fits hardware and glass, self-checks, logs defects."
+    ],
+    [
+     "Leading Hand",
+     "Confirms the kit and resolves fit or component problems."
+    ],
+    [
+     "QA / Inspector",
+     "Carries out final inspection under SOP-QA-001."
+    ]
+   ],
+   "materials": [
+    "Approved shop drawing and engineering, current revision",
+    "Prepped commercial sections: mullions, transoms, framing",
+    "Cleats, brackets and structural fasteners per detail",
+    "Sealant and backing as specified",
+    "Hardware kit",
+    "Mechanical lifting aids",
+    "Phone or tablet for Defect Reports",
+    "PPE: gloves, eye protection"
+   ],
+   "safety_lead": "Commercial sections are large and heavy. Use mechanical lifting and two people, keep clear of pinch and crush points, and use sealants only with adequate ventilation.",
+   "safety": [
+    "Use trolleys and lifting aids for large sections.",
+    "Ventilate when applying sealant and follow the product SDS.",
+    "Support long assemblies so they cannot tip."
+   ],
+   "pre": [],
+   "post": [],
+   "proc_title": "Procedure",
+   "proc_intro": "Build to the works order and drawing for this job. Self-check before handing over.",
+   "steps": [
+    {
+     "t": "Review drawing and engineering",
+     "r": "Fabricator / Leading Hand",
+     "x": "Read the current shop drawing and engineering: spans, fixings, sealant details and any compliance requirement. Confirm the revision is the current one."
+    },
+    {
+     "t": "Kit and component check",
+     "r": "Fabricator",
+     "x": "Confirm all sections, cleats, brackets, fixings and hardware are present and correct.",
+     "photo": {
+      "id": "PRD-008-1",
+      "cap": "Commercial sections and fixings laid out with the shop drawing"
+     }
+    },
+    {
+     "t": "Frame, mullion and transom assembly",
+     "r": "Fabricator",
+     "x": "Assemble with cleats, screws and sealant per the detail, keeping the assembly square and true.",
+     "photo": {
+      "id": "PRD-008-2",
+      "cap": "Mullion to transom joint being assembled"
+     }
+    },
+    {
+     "t": "Hardware and fixings",
+     "r": "Fabricator",
+     "x": "Fit hardware and structural fixings to the specified position and torque."
+    },
+    {
+     "t": "Glazing",
+     "r": "Glazier / Fabricator",
+     "x": "Glaze in the factory where specified. Otherwise prepare for site glazing and note the method on the works order."
+    },
+    {
+     "t": "Dimensional check",
+     "r": "Fabricator",
+     "x": "Check overall dimensions and squareness against the shop drawing and record the result on the works order.",
+     "photo": {
+      "id": "PRD-008-3",
+      "cap": "Assembled commercial frame being measured against the drawing"
+     }
+    },
+    {
+     "t": "Clean, self-check and hand to inspection",
+     "r": "Fabricator",
+     "x": "Operate the finished unit through its full range, clean frame and glass, check the job label, and hand over for final inspection under SOP-QA-001.",
+     "photo": {
+      "id": "PRD-008-4",
+      "cap": "Finished commercial unit, cleaned and labelled, ready for inspection"
+     }
+    },
+    {
+     "t": "Log any defect",
+     "r": "Whoever finds it",
+     "x": "Log a defect when you find one or cause one, before the unit moves on. Pick the place it was found: At the bench, Next stage or Before loading.",
+     "portal": [
+      "Scan the Defect Reports QR code at the bench, or open <span class=\"ui\">&ldquo;Defect Reports&rdquo;</span> from the menu, and sign in.",
+      "On <span class=\"ui\">&ldquo;Log a defect&rdquo;</span> set <span class=\"ui\">&ldquo;Where was it found&rdquo;</span> and enter the <span class=\"ui\">&ldquo;Job number&rdquo;</span>.",
+      "Fill in <span class=\"ui\">&ldquo;Who did the work&rdquo;</span>, pick the <span class=\"ui\">&ldquo;Defect type&rdquo;</span>, and describe <span class=\"ui\">&ldquo;What was found&rdquo;</span>.",
+      "Add <span class=\"ui\">&ldquo;Photos&rdquo;</span> and tap <span class=\"ui\">&ldquo;Submit defect report&rdquo;</span>. Note the DEF number shown."
+     ],
+     "ptag": "On your phone or tablet"
+    }
+   ],
+   "note": "The portal has no stage sign-off for this station. The Production Status page is a live, read-only view of ESP. Stage completion is recorded against the job's heading in ESP.",
+   "confirm": [
+    "Who marks this station's heading complete in ESP, and when (operator at the bench, Leading Hand, or office).",
+    "Squareness tolerance of 2 mm across the diagonals.",
+    "Whether commercial units are normally factory glazed or site glazed."
+   ],
+   "records": [
+    [
+     "Production progress",
+     "ESP (shown read-only on the portal Production Status page)",
+     "Per company policy"
+    ],
+    [
+     "Defect reports (DEF-YYYY-NNN)",
+     "Factory Portal, Defect Reports",
+     "Per company policy"
+    ],
+    [
+     "Final inspection result",
+     "As set out in SOP-QA-001",
+     "Per company policy"
+    ]
+   ],
+   "history": [
+    [
+     "1.0",
+     "21 Jul 2026",
+     "Initial issue.",
+     "Production"
+    ],
+    [
+     "2.0",
+     "1 Dec 2026",
+     "Moved to the 2026 design guide. Portal and tablet sign-off steps and photo positions added.",
+     "Production"
+    ]
+   ]
+  },
+  {
+   "code": "SOP-PRD-009",
+   "short": "PRD-009",
+   "group": "Production",
+   "title": "Assembly — Screens",
+   "rev": "2.0",
+   "status": "Draft for review",
+   "area": "Production",
+   "owner": "Leading Hand",
+   "parent": "SOP-PRD-001",
+   "portal": "Production Status (view), Defect Reports",
+   "effective": "1 Dec 2026",
+   "review": "1 Dec 2027",
+   "purpose": "To assemble flyscreens and security screens to specification, with correctly tensioned mesh and secure hardware, ready for final inspection.",
+   "scope": "Screen fabricators. Covers kitting, frame assembly, mesh, security fixings, hardware and finishing for flyscreens and barrier (Invisi-Gard) screens.",
+   "resp": [
+    [
+     "Fabricator / Glazier",
+     "Builds the unit to drawing, fits hardware and glass, self-checks, logs defects."
+    ],
+    [
+     "Leading Hand",
+     "Confirms the kit and resolves fit or component problems."
+    ],
+    [
+     "QA / Inspector",
+     "Carries out final inspection under SOP-QA-001."
+    ]
+   ],
+   "materials": [
+    "Works order and screen specification",
+    "Prepped screen frame sections and corner keys",
+    "Mesh and spline; stainless steel mesh for barrier screens",
+    "Mid-rails, security fixings and hardware",
+    "Spline roller, mesh tools and hand tools",
+    "Mesh cut list from the portal: <span class=\"ui\">&ldquo;Supplier Ordering&rdquo;</span> &gt; <span class=\"ui\">&ldquo;Invisi-Gard mesh&rdquo;</span>, for barrier screens",
+    "Phone or tablet for Defect Reports",
+    "PPE: gloves, eye protection"
+   ],
+   "safety_lead": "Mesh edges, spline tools and cut sections cut skin. Wear gloves, keep cutting tools clear of your other hand and take care with stainless mesh edges.",
+   "safety": [
+    "Gloves for cut mesh and section edges.",
+    "Keep spline rollers and knives controlled.",
+    "Store finished security screens so they cannot fall."
+   ],
+   "pre": [],
+   "post": [],
+   "proc_title": "Procedure",
+   "proc_intro": "Build to the works order and drawing for this job. Self-check before handing over.",
+   "steps": [
+    {
+     "t": "Kit check",
+     "r": "Fabricator",
+     "x": "Confirm frame sections, corner keys, the correct mesh, hardware and fixings are present. For barrier screens, use the cuts per sheet from the Invisi-Gard mesh tab so sheets are cut as ordered.",
+     "photo": {
+      "id": "PRD-009-1",
+      "cap": "Screen frame sections, corner keys and mesh laid out"
+     }
+    },
+    {
+     "t": "Frame assembly",
+     "r": "Fabricator",
+     "x": "Assemble the frame with corner keys and check it is square and flat. Screens not square is a logged defect type.",
+     "photo": {
+      "id": "PRD-009-2",
+      "cap": "Screen frame being checked for square"
+     }
+    },
+    {
+     "t": "Mesh",
+     "r": "Fabricator",
+     "x": "Fit and tension the mesh with no ripples or slack: spline and roll for flyscreen, fix and tension per the system for stainless mesh.",
+     "photo": {
+      "id": "PRD-009-3",
+      "cap": "Mesh being splined into a frame"
+     }
+    },
+    {
+     "t": "Mid-rails and security fixings",
+     "r": "Fabricator",
+     "x": "Fit mid-rails and fixings to the specification. The mesh tab applies a mid-rail to doors over 2400 high and over 1200 wide; check the job for any custom position."
+    },
+    {
+     "t": "Hardware",
+     "r": "Fabricator",
+     "x": "Fit handles, locks and hinges for hinged or sliding security doors and operate them."
+    },
+    {
+     "t": "Fit and operation check",
+     "r": "Fabricator",
+     "x": "Fit the screen to its unit or opening size and confirm correct fit and smooth operation."
+    },
+    {
+     "t": "Clean, self-check and hand to inspection",
+     "r": "Fabricator",
+     "x": "Operate the finished unit through its full range, clean frame and glass, check the job label, and hand over for final inspection under SOP-QA-001.",
+     "photo": {
+      "id": "PRD-009-4",
+      "cap": "Finished screen unit, cleaned and labelled, ready for inspection"
+     }
+    },
+    {
+     "t": "Log any defect",
+     "r": "Whoever finds it",
+     "x": "Log a defect when you find one or cause one, before the unit moves on. Pick the place it was found: At the bench, Next stage or Before loading.",
+     "portal": [
+      "Scan the Defect Reports QR code at the bench, or open <span class=\"ui\">&ldquo;Defect Reports&rdquo;</span> from the menu, and sign in.",
+      "On <span class=\"ui\">&ldquo;Log a defect&rdquo;</span> set <span class=\"ui\">&ldquo;Where was it found&rdquo;</span> and enter the <span class=\"ui\">&ldquo;Job number&rdquo;</span>.",
+      "Fill in <span class=\"ui\">&ldquo;Who did the work&rdquo;</span>, pick the <span class=\"ui\">&ldquo;Defect type&rdquo;</span>, and describe <span class=\"ui\">&ldquo;What was found&rdquo;</span>.",
+      "Add <span class=\"ui\">&ldquo;Photos&rdquo;</span> and tap <span class=\"ui\">&ldquo;Submit defect report&rdquo;</span>. Note the DEF number shown."
+     ],
+     "ptag": "On your phone or tablet"
+    }
+   ],
+   "note": "The portal has no stage sign-off for this station. The Production Status page is a live, read-only view of ESP. Stage completion is recorded against the job's heading in ESP.",
+   "confirm": [
+    "Who marks this station's heading complete in ESP, and when (operator at the bench, Leading Hand, or office).",
+    "Squareness tolerance of 2 mm across the diagonals.",
+    "Mid-rail rule: doors over 2400 high and over 1200 wide get a mid-rail at 1020 mm."
+   ],
+   "records": [
+    [
+     "Production progress",
+     "ESP (shown read-only on the portal Production Status page)",
+     "Per company policy"
+    ],
+    [
+     "Defect reports (DEF-YYYY-NNN)",
+     "Factory Portal, Defect Reports",
+     "Per company policy"
+    ],
+    [
+     "Final inspection result",
+     "As set out in SOP-QA-001",
+     "Per company policy"
+    ]
+   ],
+   "history": [
+    [
+     "1.0",
+     "21 Jul 2026",
+     "Initial issue.",
+     "Production"
+    ],
+    [
+     "2.0",
+     "1 Dec 2026",
+     "Moved to the 2026 design guide. Portal and tablet sign-off steps and photo positions added.",
+     "Production"
+    ]
+   ]
+  },
+  {
+   "code": "SOP-PRD-010",
+   "short": "PRD-010",
+   "group": "Production",
+   "title": "Saw Bench Pick & Metal Order",
+   "rev": "1.0",
+   "status": "Draft for review",
+   "area": "Pre-production",
+   "owner": "Production Manager",
+   "parent": "SOP-PRD-001",
+   "portal": "Saw Bench (Pick, Order)",
+   "effective": "1 Dec 2026",
+   "review": "1 Dec 2027",
+   "purpose": "To count the extrusion stock on hand against each job's pick sheet on the iPad, send the count to the office, and order the shortfall through ESP from the Order tab. This replaces striking through the paper Extrusion Bar Summary.",
+   "scope": "The sawyer's stock count for every job on the Pick list, and the office's metal order for that job. Cutting is SOP-PRD-004. Consumables are SOP-STR-001.",
+   "resp": [
+    [
+     "Sawyer",
+     "Counts every line on the pick sheet and sends it to the office."
+    ],
+    [
+     "Office (Supervisor and above)",
+     "Works the Order tab, enters the order in ESP, ticks lines done and marks the job ordered."
+    ],
+    [
+     "Supervisor",
+     "Updates a job from vQuote when a newer version exists."
+    ]
+   ],
+   "materials": [
+    "iPad signed in to the Factory Portal",
+    "Office PC with ESP",
+    "Extrusion racks labelled by extrusion number and finish",
+    "Offcut rack"
+   ],
+   "safety_lead": "Counting means moving around racked bar stock. Do not climb racking, watch bar ends at head height, and keep clear of forklift movements.",
+   "safety": [],
+   "pre": [],
+   "post": [],
+   "proc_title": "Procedure",
+   "proc_intro": "Jobs arrive on the Pick list on their own from ESP when their Metal Order heading is not finished. The pick sheet is built from vQuote's cutting plan.",
+   "steps": [
+    {
+     "t": "Open the job on the Pick list",
+     "r": "Sawyer",
+     "x": "Jobs are grouped by production week, soonest first. Work the earliest week first.",
+     "group": "Sawyer: count the stock",
+     "portal": [
+      "Open the Saw Bench and tap the <span class=\"ui\">&ldquo;Pick&rdquo;</span> tile.",
+      "Open the job. Each line shows the extrusion number, description, bar length, finish and how many bars are needed.",
+      "Under each line the bars show the lengths cut from them and the waste."
+     ],
+     "ptag": "On the tablet",
+     "photo": {
+      "id": "PRD-010-1",
+      "cap": "Sawyer at the extrusion racks with the iPad open on a pick sheet"
+     }
+    },
+    {
+     "t": "Count every line",
+     "r": "Sawyer",
+     "x": "Go to the rack and count the full bars on hand in that extrusion and finish. Where a bar is flagged that an offcut will do, check the offcut rack first.",
+     "portal": [
+      "Tap <span class=\"ui\">&ldquo;All here&rdquo;</span> if every bar needed is in stock.",
+      "Tap <span class=\"ui\">&ldquo;None&rdquo;</span> if there are none.",
+      "Otherwise use the minus and plus buttons to set the number in stock.",
+      "Lines marked as stock items (72814 Flyscreen in the stocked colours, FJ primed pine) are kept off the metal order count."
+     ],
+     "ptag": "On the tablet",
+     "photo": {
+      "id": "PRD-010-S1",
+      "cap": "Screenshot: Pick sheet on the iPad. Each line has None, minus, plus and All here. A green note shows where an offcut will do. The footer shows the lines still to count.",
+      "wide": true
+     }
+    },
+    {
+     "t": "Send to office",
+     "r": "Sawyer",
+     "x": "The sheet can only be sent when every line has a count or None. The footer shows how many lines are still to count.",
+     "portal": [
+      "Tap <span class=\"ui\">&ldquo;Send to office&rdquo;</span>. The bars to order are listed in the portal and emailed to the office.",
+      "If you need to correct a count afterwards, change it and send again. It is labelled as an updated list that replaces the earlier one."
+     ],
+     "ptag": "On the tablet"
+    },
+    {
+     "t": "Open the Order tab",
+     "r": "Office",
+     "x": "The Order tab is laid out like the paper Extrusion Bar Summary, in the same order as the ESP ordering list. Picked lines are struck out and short lines are highlighted with the quantity to order.",
+     "group": "Office: order the metal",
+     "portal": [
+      "Open the job on the Saw Bench and tap <span class=\"ui\">&ldquo;Order&rdquo;</span>.",
+      "Use <span class=\"ui\">&ldquo;Every line&rdquo;</span> or <span class=\"ui\">&ldquo;To order only&rdquo;</span> to filter.",
+      "Check the header shows Picked, with the sawyer's name and time."
+     ],
+     "ptag": "On the tablet",
+     "photo": {
+      "id": "PRD-010-S2",
+      "cap": "Screenshot: Order tab on the office PC. The In ESP column shows what ESP has in stock and on order, and flags any line that differs from the pick sheet.",
+      "wide": true
+     }
+    },
+    {
+     "t": "Compare with ESP and enter the order",
+     "r": "Office",
+     "x": "The In ESP column shows, for each line, the bars ESP has ticked in stock and on its order. Any line where ESP differs from the pick sheet is flagged. Resolve each difference before ordering.",
+     "portal": [
+      "Adjust an order quantity with the minus and plus buttons where needed.",
+      "Enter the order in ESP, then tick <span class=\"ui\">&ldquo;Done in ESP&rdquo;</span> on each line as you go.",
+      "Use <span class=\"ui\">&ldquo;Print&rdquo;</span> or <span class=\"ui\">&ldquo;Copy list&rdquo;</span> if you need the list outside the portal.",
+      "Tap <span class=\"ui\">&ldquo;Refresh&rdquo;</span> on the job list to re-read ESP."
+     ],
+     "ptag": "On the tablet"
+    },
+    {
+     "t": "Mark ordered",
+     "r": "Office",
+     "x": "When the ESP order is complete, close the job out in the portal.",
+     "portal": [
+      "Tap <span class=\"ui\">&ldquo;Mark ordered&rdquo;</span>."
+     ],
+     "ptag": "On the tablet",
+     "warn": "A job leaves the Pick list when its Metal Order heading is claimed in ESP, or when ESP shows every line in stock, on a sent order, or marked Do Not Order."
+    },
+    {
+     "t": "Late changes from vQuote",
+     "r": "Supervisor",
+     "x": "If vQuote has a newer version of a loaded quote, a banner shows on the job. The supervisor taps <span class=\"ui\">&ldquo;Update from vQuote&rdquo;</span>. Counts and ticks carry over, and changed sizes are flagged on the cut sheet (SOP-PRD-004)."
+    }
+   ],
+   "note": "",
+   "confirm": [
+    "That the sawyer does the count for every job, and who covers when he is away.",
+    "Whether the office orders from the Order tab the same day the pick is sent."
+   ],
+   "records": [
+    [
+     "Pick count, who and when",
+     "Factory Portal, Saw Bench",
+     "Per company policy"
+    ],
+    [
+     "Bars to order (email)",
+     "Office mailbox",
+     "Per company policy"
+    ],
+    [
+     "Metal order",
+     "ESP",
+     "Per company policy"
+    ]
+   ],
+   "history": [
+    [
+     "1.0",
+     "1 Dec 2026",
+     "Initial issue, written from the Factory Portal as built.",
+     "Production"
+    ]
+   ]
+  },
+  {
+   "code": "SOP-PRD-011",
+   "short": "PRD-011",
+   "group": "Production",
+   "title": "Delivery & Customer Sign-off",
+   "rev": "1.0",
+   "status": "Draft for review",
+   "area": "Dispatch",
+   "owner": "Production Manager",
+   "parent": "SOP-PRD-001",
+   "portal": "Deliveries, My Day",
+   "effective": "1 Dec 2026",
+   "review": "1 Dec 2027",
+   "purpose": "To schedule, load and deliver finished units, photograph what was delivered and capture the customer's name and signature on the tablet, so every delivery has proof and no unpaid job leaves the factory unchecked.",
+   "scope": "Outgoing deliveries (DEL), screen runs (SCR) and site work (SW) booked on the portal Deliveries page. Receiving from suppliers is done in Goods In (SOP-PRD-002, 003).",
+   "resp": [
+    [
+     "Manager / Admin",
+     "Creates and schedules deliveries, sets crew and vehicle, confirms payment status."
+    ],
+    [
+     "Leading Hand",
+     "Stages and checks units against the delivery before loading."
+    ],
+    [
+     "Driver / Crew",
+     "Works from My Day: delivers, takes photos, gets the sign-off and marks the job delivered."
+    ],
+    [
+     "Office",
+     "Confirms payment and answers NOT PAID queries."
+    ]
+   ],
+   "materials": [
+    "Phone or tablet signed in to the Factory Portal, with camera and data",
+    "Delivery vehicle, restraints, glass racks and corner protection",
+    "PPE: gloves, hi-vis, steel-capped footwear"
+   ],
+   "safety_lead": "Loading and unloading glazed units is a manual-handling and falling-object risk. Use two people or lifting aids, restrain every unit before moving the vehicle, and never stand below a unit being lifted.",
+   "safety": [
+    "Restrain and protect every unit before driving.",
+    "Check site access and ground before unloading.",
+    "Do not use the tablet while driving."
+   ],
+   "pre": [],
+   "post": [],
+   "proc_title": "Procedure",
+   "proc_intro": "The delivery board is the single list of what goes out. Statuses are Scheduled, In Progress, Completed and Cancelled.",
+   "steps": [
+    {
+     "t": "Schedule the delivery",
+     "r": "Manager / Admin",
+     "x": "Book the delivery on the board so it appears on the right day for the crew.",
+     "group": "Office and factory: before the truck leaves",
+     "portal": [
+      "Open <span class=\"ui\">&ldquo;Deliveries&rdquo;</span> and tap <span class=\"ui\">&ldquo;+ New Delivery&rdquo;</span>.",
+      "Enter the <span class=\"ui\">&ldquo;Job Number&rdquo;</span> and tap <span class=\"ui\">&ldquo;Search Xero&rdquo;</span> to fill in the customer and whether it is paid.",
+      "Complete address, date, time, work type, vehicle, crew, delivery order, bay number and a description of what is being delivered.",
+      "Tick <span class=\"ui\">&ldquo;Payment received&rdquo;</span> only if it is paid, then tap <span class=\"ui\">&ldquo;Create&rdquo;</span>."
+     ],
+     "ptag": "On the tablet"
+    },
+    {
+     "t": "Check payment before loading",
+     "r": "Leading Hand / Driver",
+     "x": "Any delivery where payment has not been received shows a red NOT PAID badge on the board, and on My Day reads: NOT PAID, do not deliver without checking with office.",
+     "warn": "<strong>The portal does not block an unpaid delivery.</strong> Photos, sign-off and Mark as Delivered all still work. The rule is yours to apply: do not load or deliver a NOT PAID job until the office confirms. The office can tap <span class=\"ui\">&ldquo;Refresh payments&rdquo;</span> to re-check Xero.",
+     "photo": {
+      "id": "PRD-011-1",
+      "cap": "Phone showing a My Day card with the NOT PAID banner"
+     }
+    },
+    {
+     "t": "Stage, check and load",
+     "r": "Leading Hand / Driver",
+     "x": "Check each unit against the delivery description and job number, confirm it has passed final inspection, protect corners and glass, and load in drop order.",
+     "photo": {
+      "id": "PRD-011-2",
+      "cap": "Units loaded and restrained on the truck, labels visible"
+     }
+    },
+    {
+     "t": "Open My Day",
+     "r": "Driver / Crew",
+     "x": "My Day shows today's jobs with the job number, customer, address and what you are delivering.",
+     "group": "Driver: on site",
+     "portal": [
+      "Tap <span class=\"ui\">&ldquo;Sign In&rdquo;</span>, pick your name under <span class=\"ui\">&ldquo;Select your name&rdquo;</span>, type your password and tap <span class=\"ui\">&ldquo;Sign In&rdquo;</span>.",
+      "Open <span class=\"ui\">&ldquo;Deliveries&rdquo;</span> and tap <span class=\"ui\">&ldquo;My Day&rdquo;</span>. Use the Deliveries, Screens or Site work tab."
+     ],
+     "ptag": "On the tablet"
+    },
+    {
+     "t": "Unload and photograph",
+     "r": "Driver / Crew",
+     "x": "Unload to the agreed place. Photograph the units where they were left, wide enough to show the location, plus a close-up of any mark or damage.",
+     "portal": [
+      "On the job card tap <span class=\"ui\">&ldquo;Take Photo&rdquo;</span>. The photo saves to the delivery. Repeat for each photo."
+     ],
+     "ptag": "On the tablet",
+     "photo": {
+      "id": "PRD-011-3",
+      "cap": "Delivered units in place on site, as the driver would photograph them"
+     }
+    },
+    {
+     "t": "Get the customer sign-off",
+     "r": "Driver / Crew",
+     "x": "Ask the customer or their site representative to check the delivery with you, then sign on the screen.",
+     "portal": [
+      "Tap <span class=\"ui\">&ldquo;Get Sign-off&rdquo;</span> to open <span class=\"ui\">&ldquo;Customer Sign-off&rdquo;</span>.",
+      "Type the <span class=\"ui\">&ldquo;Customer name&rdquo;</span>.",
+      "Hand over the device for the customer to draw their <span class=\"ui\">&ldquo;Signature&rdquo;</span> with a finger. <span class=\"ui\">&ldquo;Clear&rdquo;</span> starts again.",
+      "Tap <span class=\"ui\">&ldquo;Save sign-off&rdquo;</span>. The card shows who signed and when."
+     ],
+     "ptag": "On the tablet",
+     "photo": {
+      "id": "PRD-011-4",
+      "cap": "Customer signing on the tablet at the delivery"
+     }
+    },
+    {
+     "t": "Mark as delivered",
+     "r": "Driver / Crew",
+     "x": "The sign-off does not complete the delivery on its own.",
+     "portal": [
+      "Tap <span class=\"ui\">&ldquo;Mark as Delivered&rdquo;</span> and confirm. The status becomes Completed."
+     ],
+     "ptag": "On the tablet"
+    },
+    {
+     "t": "No one on site, damage, or a refused delivery",
+     "r": "Driver / Crew",
+     "x": "Take photos, record what happened in the delivery's notes and ring the office before leaving site.",
+     "portal": [
+      "Tap <span class=\"ui\">&ldquo;View activity log&rdquo;</span> on the delivery and use <span class=\"ui\">&ldquo;Add note&rdquo;</span>."
+     ],
+     "ptag": "On the tablet"
+    }
+   ],
+   "note": "When a delivery run is booked on the board, the client is emailed the booked date automatically through the client portal. Signature and delivery photos stay with staff and are given to a client only on request.",
+   "confirm": [
+    "What the driver should do when no one is on site to sign (leave with photos, or return).",
+    "Whether a NOT PAID delivery can ever go with a manager's say-so, and who that is.",
+    "The portal has no driver field on the delivery form today; crew is set in the Crew field."
+   ],
+   "records": [
+    [
+     "Delivery, status and activity log",
+     "Factory Portal, Deliveries",
+     "Per company policy"
+    ],
+    [
+     "Delivery photos",
+     "Factory Portal, Deliveries",
+     "Per company policy"
+    ],
+    [
+     "Customer name, signature and time",
+     "Factory Portal, Deliveries",
+     "Per company policy"
+    ]
+   ],
+   "history": [
+    [
+     "1.0",
+     "1 Dec 2026",
+     "Initial issue, written from the Factory Portal as built.",
+     "Production"
+    ]
+   ]
+  },
+  {
+   "code": "SOP-QA-001",
+   "short": "QA-001",
+   "group": "Quality",
+   "title": "Quality Control & Inspection",
+   "rev": "2.0",
+   "status": "Draft for review",
+   "area": "Quality",
+   "owner": "Production Manager",
+   "parent": "SOP-PRD-001",
+   "portal": "Defect Reports, NCR Reports, Goods In",
+   "effective": "1 Dec 2026",
+   "review": "1 Dec 2027",
+   "purpose": "To set out how the quality of windows and doors is checked at Window Makers: the checkpoints, the acceptance criteria for a finished unit, and what happens to a unit that fails. Defects are caught at the earliest point and recorded in the portal so the causes can be fixed.",
+   "scope": "Incoming material checks, first-off and in-process checks, and final inspection of finished units. How to log a defect or a supplier NCR on the tablet is in SOP-QA-002.",
+   "resp": [
+    [
+     "Every operator",
+     "Owns the quality of the work leaving their station and logs any defect they find or cause."
+    ],
+    [
+     "QA / Inspector",
+     "Carries out final inspection and holds any unit that fails."
+    ],
+    [
+     "Leading Hand",
+     "Verifies first-off pieces and arranges rework."
+    ],
+    [
+     "Production Manager",
+     "Decides rework, use-as-is or remake, and closes out defect reports."
+    ]
+   ],
+   "materials": [],
+   "safety_lead": "",
+   "safety": [],
+   "pre": [
+    [
+     "Inspection checkpoints",
+     "<table class=\"data\"><tr><th style=\"width:17%\">Checkpoint</th><th style=\"width:16%\">When</th><th>What is checked</th><th style=\"width:18%\">By</th><th style=\"width:19%\">Recorded in</th></tr><tr><td>Incoming material</td><td>On receipt</td><td>Profile, finish, glass type and size, quantity, damage</td><td>Stores</td><td>Goods In; NCR Reports</td></tr><tr><td>First-off</td><td>First piece of each setup</td><td>Length, angle, hole positions</td><td>Operator / Leading Hand</td><td>Defect Reports if wrong</td></tr><tr><td>In-process</td><td>At each bench</td><td>Square, corner fit, hardware, glazing</td><td>Fabricator / Glazier</td><td>Defect Reports if wrong</td></tr><tr><td>Final inspection</td><td>Before dispatch</td><td>All criteria in the next section</td><td>QA / Inspector</td><td>Defect Reports if it fails</td></tr><tr><td>Pre-load</td><td>At staging</td><td>Label matches job, payment status, protection</td><td>Leading Hand / Driver</td><td>Deliveries</td></tr></table>"
+    ],
+    [
+     "Final inspection: acceptance criteria",
+     "<p>Inspect every finished unit against every line. One fail fails the unit.</p><table class=\"data\"><tr><th style=\"width:22%\">Attribute</th><th>Acceptance criteria</th><th style=\"width:17%\">Result</th></tr><tr><td>Dimensions</td><td>Overall width and height within 2 mm of the works order.</td><td><span class=\"pill pass\">PASS</span> / <span class=\"pill fail\">FAIL</span></td></tr><tr><td>Squareness</td><td>Diagonals equal within 2 mm; frame sits flat with no twist.</td><td><span class=\"pill pass\">PASS</span> / <span class=\"pill fail\">FAIL</span></td></tr><tr><td>Corners and joints</td><td>Mitres tight and flush, no gaps, couplings fully seated.</td><td><span class=\"pill pass\">PASS</span> / <span class=\"pill fail\">FAIL</span></td></tr><tr><td>Finish</td><td>No scratches, dents or marks on visible faces; colour consistent.</td><td><span class=\"pill pass\">PASS</span> / <span class=\"pill fail\">FAIL</span></td></tr><tr><td>Components</td><td>Correct parts fitted to the drawing; reveals the correct timber size.</td><td><span class=\"pill pass\">PASS</span> / <span class=\"pill fail\">FAIL</span></td></tr><tr><td>Hardware</td><td>Correct, secure, and operates smoothly through its full range.</td><td><span class=\"pill pass\">PASS</span> / <span class=\"pill fail\">FAIL</span></td></tr><tr><td>Glazing</td><td>Correct glass type and orientation; beads even and secure; no rattle; seals intact.</td><td><span class=\"pill pass\">PASS</span> / <span class=\"pill fail\">FAIL</span></td></tr><tr><td>Drainage and seals</td><td>Drainage punched and clear; gaskets continuous and seated.</td><td><span class=\"pill pass\">PASS</span> / <span class=\"pill fail\">FAIL</span></td></tr><tr><td>Screens</td><td>Square, mesh tight, fitted and operating.</td><td><span class=\"pill pass\">PASS</span> / <span class=\"pill fail\">FAIL</span></td></tr><tr><td>Identification</td><td>Job label present and matches the works order.</td><td><span class=\"pill pass\">PASS</span> / <span class=\"pill fail\">FAIL</span></td></tr></table>"
+    ]
+   ],
+   "post": [
+    [
+     "Measuring equipment",
+     "<p>Tapes, squares, gauges and torque tools used to accept product must be in good condition. Anything damaged or suspect is taken out of use and tagged, and work accepted with it since its last good check is reviewed.</p>"
+    ]
+   ],
+   "proc_title": "When a unit fails",
+   "proc_intro": "A failed unit is an internal defect and goes in Defect Reports. An NCR is only for a problem with something a supplier delivered.",
+   "steps": [
+    {
+     "t": "Tag and hold",
+     "r": "Inspector",
+     "x": "Mark the unit as on hold and move it away from accepted stock so it cannot be loaded.",
+     "photo": {
+      "id": "QA-001-1",
+      "cap": "A held unit with a hold tag, set apart from accepted stock"
+     }
+    },
+    {
+     "t": "Log the defect",
+     "r": "Inspector",
+     "x": "Record it straight away with photos. Set where it was found to Before loading.",
+     "portal": [
+      "Scan the Defect Reports QR code at the bench, or open <span class=\"ui\">&ldquo;Defect Reports&rdquo;</span> from the menu, and sign in.",
+      "On <span class=\"ui\">&ldquo;Log a defect&rdquo;</span> set <span class=\"ui\">&ldquo;Where was it found&rdquo;</span> and enter the <span class=\"ui\">&ldquo;Job number&rdquo;</span>.",
+      "Fill in <span class=\"ui\">&ldquo;Who did the work&rdquo;</span>, pick the <span class=\"ui\">&ldquo;Defect type&rdquo;</span>, and describe <span class=\"ui\">&ldquo;What was found&rdquo;</span>.",
+      "Add <span class=\"ui\">&ldquo;Photos&rdquo;</span> and tap <span class=\"ui\">&ldquo;Submit defect report&rdquo;</span>. Note the DEF number shown."
+     ],
+     "ptag": "On your phone or tablet",
+     "photo": {
+      "id": "QA-001-2",
+      "cap": "Inspector photographing a defect with a phone"
+     }
+    },
+    {
+     "t": "Decide the fix",
+     "r": "Production Manager",
+     "x": "Decide rework, use-as-is (only with the manager's recorded approval) or remake, and tell the Leading Hand."
+    },
+    {
+     "t": "Rework and re-inspect",
+     "r": "Fabricator / Inspector",
+     "x": "Complete the rework and repeat the full final inspection. The unit is released only when every line passes."
+    },
+    {
+     "t": "Close out",
+     "r": "Production Manager",
+     "x": "Record what was done and close the report. Use the 30-day totals on the Defect log to pick the repeat causes to fix.",
+     "portal": [
+      "Open <span class=\"ui\">&ldquo;Defect Reports&rdquo;</span> &gt; <span class=\"ui\">&ldquo;Defect log&rdquo;</span> and open the report.",
+      "Tap <span class=\"ui\">&ldquo;Close out&rdquo;</span> and answer <span class=\"ui\">&ldquo;What was done to resolve it?&rdquo;</span>."
+     ],
+     "ptag": "In the portal"
+    }
+   ],
+   "note": "",
+   "confirm": [
+    "Tolerances: 2 mm on overall size and 2 mm across the diagonals.",
+    "Who carries out final inspection day to day.",
+    "There is no final-inspection pass screen in the portal. A pass is not recorded anywhere today; only fails are, through Defect Reports."
+   ],
+   "records": [
+    [
+     "Defect reports (DEF-YYYY-NNN), photos and close-out",
+     "Factory Portal, Defect Reports",
+     "Per company policy"
+    ],
+    [
+     "Supplier NCRs (NCR-YYYY-NNN)",
+     "Factory Portal, NCR Reports",
+     "Per company policy"
+    ],
+    [
+     "Goods received",
+     "Factory Portal, Goods In",
+     "Per company policy"
+    ]
+   ],
+   "history": [
+    [
+     "1.0",
+     "30 Jun 2026",
+     "Initial issue.",
+     "Production"
+    ],
+    [
+     "2.0",
+     "1 Dec 2026",
+     "Moved to the 2026 design guide. Portal and tablet sign-off steps and photo positions added.",
+     "Production"
+    ]
+   ]
+  },
+  {
+   "code": "SOP-QA-002",
+   "short": "QA-002",
+   "group": "Quality",
+   "title": "Defect & NCR Reporting",
+   "rev": "1.0",
+   "status": "Draft for review",
+   "area": "Quality",
+   "owner": "Production Manager",
+   "parent": "SOP-QA-001",
+   "portal": "Defect Reports, NCR Reports, Goods In",
+   "effective": "1 Dec 2026",
+   "review": "1 Dec 2027",
+   "purpose": "To set out how to report a fabrication defect or a supplier non-compliance from a phone or tablet, with photos, and how managers follow each one through to close-out.",
+   "scope": "All staff. A <strong>defect</strong> is something wrong with our own work (logged in Defect Reports, numbered DEF-YYYY-NNN). An <strong>NCR</strong> is something wrong with what a supplier delivered (logged in NCR Reports or from a Goods In line, numbered NCR-YYYY-NNN).",
+   "resp": [
+    [
+     "All staff",
+     "Log a defect or NCR when they find it. Staff see the defects they logged, found or did the work on."
+    ],
+    [
+     "Managers",
+     "See every defect and the running totals, close out defects, set NCR status and record the supplier reference."
+    ],
+    [
+     "Office",
+     "Receives the NCR email and deals with the supplier."
+    ]
+   ],
+   "materials": [
+    "Phone or tablet with camera",
+    "Defect Reports QR code at each bench",
+    "Your Factory Portal login"
+   ],
+   "safety_lead": "",
+   "safety": [],
+   "pre": [],
+   "post": [],
+   "proc_title": "Procedure",
+   "proc_intro": "Log it when you find it, not at the end of the day. Photos first, while the part is in front of you.",
+   "steps": [
+    {
+     "t": "Open Defect Reports",
+     "r": "All staff",
+     "x": "You must be signed in so the report is tagged to you.",
+     "group": "A. Log a fabrication defect",
+     "portal": [
+      "Scan the Defect Reports QR code, or open <span class=\"ui\">&ldquo;Defect Reports&rdquo;</span> from the menu.",
+      "Tap <span class=\"ui\">&ldquo;Sign In&rdquo;</span>, pick your name under <span class=\"ui\">&ldquo;Select your name&rdquo;</span>, type your password and tap <span class=\"ui\">&ldquo;Sign In&rdquo;</span>.",
+      "Stay on the <span class=\"ui\">&ldquo;Log a defect&rdquo;</span> tab."
+     ],
+     "ptag": "On the tablet",
+     "photo": {
+      "id": "QA-002-1",
+      "cap": "Defect Reports QR code posted at a bench, being scanned"
+     }
+    },
+    {
+     "t": "Say when, where and which job",
+     "r": "All staff",
+     "x": "Where it was found matters: a defect caught at the bench costs far less than one found on site.",
+     "portal": [
+      "Set <span class=\"ui\">&ldquo;When was it found&rdquo;</span>.",
+      "Set <span class=\"ui\">&ldquo;Where was it found&rdquo;</span>: At the bench, Next stage, Before loading, On site, or By the client.",
+      "Enter the <span class=\"ui\">&ldquo;Job number&rdquo;</span>. The client fills in.",
+      "Fill in <span class=\"ui\">&ldquo;Who did the work&rdquo;</span> and <span class=\"ui\">&ldquo;Who found it&rdquo;</span>."
+     ],
+     "ptag": "On the tablet"
+    },
+    {
+     "t": "Describe the defect",
+     "r": "All staff",
+     "x": "Pick the closest type and say plainly what is wrong.",
+     "portal": [
+      "Pick the <span class=\"ui\">&ldquo;Defect type&rdquo;</span>: Components - wrong parts fitted; Drainage not punched; Couplings not seated; Reveals - wrong timber size; Drilling - frame damaged; Screens - not square; Measurement / setout; Other.",
+      "Enter <span class=\"ui\">&ldquo;Units affected&rdquo;</span> and <span class=\"ui\">&ldquo;What was found&rdquo;</span>.",
+      "If you can, add <span class=\"ui\">&ldquo;Rework time (minutes)&rdquo;</span>, <span class=\"ui\">&ldquo;Materials cost&rdquo;</span> and <span class=\"ui\">&ldquo;What would have caught it earlier&rdquo;</span>.",
+      "Tick any that apply: same error repeated across the job; it reached the client or went to site; reported by the person who did the work, on the day."
+     ],
+     "ptag": "On the tablet"
+    },
+    {
+     "t": "Add photos and submit",
+     "r": "All staff",
+     "x": "Take one photo showing the whole unit and one close-up of the fault.",
+     "portal": [
+      "Add <span class=\"ui\">&ldquo;Photos&rdquo;</span>.",
+      "Tap <span class=\"ui\">&ldquo;Submit defect report&rdquo;</span>. The screen confirms the DEF number."
+     ],
+     "ptag": "On the tablet",
+     "photo": {
+      "id": "QA-002-2",
+      "cap": "Close-up photo of a typical defect, as staff should frame it"
+     }
+    },
+    {
+     "t": "Manager close-out",
+     "r": "Manager",
+     "x": "Review open defects, agree the fix, and close each one with what was done.",
+     "portal": [
+      "Open <span class=\"ui\">&ldquo;Defect Reports&rdquo;</span> &gt; <span class=\"ui\">&ldquo;Defect log&rdquo;</span>.",
+      "Open the report, tap <span class=\"ui\">&ldquo;Close out&rdquo;</span> and answer <span class=\"ui\">&ldquo;What was done to resolve it?&rdquo;</span>. Status changes from Open to Closed."
+     ],
+     "ptag": "In the portal"
+    },
+    {
+     "t": "From a Goods In line",
+     "r": "Stores",
+     "x": "The usual route, while checking a delivery in (SOP-PRD-002, SOP-PRD-003). The supplier, delivery and item are already filled in.",
+     "group": "B. Log a supplier NCR",
+     "portal": [
+      "On the line tick <span class=\"ui\">&ldquo;Raise NCR for this line&rdquo;</span>.",
+      "Choose the <span class=\"ui\">&ldquo;NCR reason&rdquo;</span>: Damaged, Short supplied, Wrong item or Other. Enter <span class=\"ui\">&ldquo;Qty affected&rdquo;</span> and a <span class=\"ui\">&ldquo;Note&rdquo;</span>, and add photos.",
+      "Tap <span class=\"ui\">&ldquo;Raise N NCR(s) &amp; send one email&rdquo;</span>."
+     ],
+     "ptag": "On the tablet"
+    },
+    {
+     "t": "Standalone NCR",
+     "r": "All staff",
+     "x": "Use this when the problem is found later, or the supplier has no Goods In tab.",
+     "portal": [
+      "Open <span class=\"ui\">&ldquo;NCR Reports&rdquo;</span> &gt; <span class=\"ui\">&ldquo;Log an NCR&rdquo;</span>.",
+      "Fill in <span class=\"ui\">&ldquo;Reason&rdquo;</span>, <span class=\"ui\">&ldquo;Supplier&rdquo;</span>, <span class=\"ui\">&ldquo;Delivery / docket no&rdquo;</span>, <span class=\"ui\">&ldquo;Item number&rdquo;</span> and <span class=\"ui\">&ldquo;Item description&rdquo;</span>.",
+      "Enter <span class=\"ui\">&ldquo;Qty affected&rdquo;</span> and <span class=\"ui\">&ldquo;Nature of damage / fault&rdquo;</span>, and add <span class=\"ui\">&ldquo;Photos of the damage&rdquo;</span>.",
+      "Tap <span class=\"ui\">&ldquo;Submit NCR &amp; notify office&rdquo;</span>. The office is emailed."
+     ],
+     "ptag": "On the tablet",
+     "photo": {
+      "id": "QA-002-3",
+      "cap": "Damaged supplier material with the delivery label in shot"
+     }
+    },
+    {
+     "t": "Manager follow-up",
+     "r": "Manager / Office",
+     "x": "Each NCR moves from Open, to Logged with supplier, to Resolved. Record the supplier's RA or credit number.",
+     "portal": [
+      "Open <span class=\"ui\">&ldquo;NCR Reports&rdquo;</span> &gt; <span class=\"ui\">&ldquo;Logged NCRs&rdquo;</span>.",
+      "Change the <span class=\"ui\">&ldquo;Status&rdquo;</span> and enter the <span class=\"ui\">&ldquo;Supplier ref&rdquo;</span>."
+     ],
+     "ptag": "In the portal"
+    }
+   ],
+   "note": "Defect reports do not send an email. Managers need to check the Defect log. NCRs email the office when submitted.",
+   "confirm": [
+    "How often the Defect log is reviewed, and by whom (suggested: daily by the Production Manager).",
+    "Whether the Defect Reports QR code is posted at every bench."
+   ],
+   "records": [
+    [
+     "Defect reports and photos",
+     "Factory Portal, Defect Reports",
+     "Per company policy"
+    ],
+    [
+     "NCRs, photos and supplier reference",
+     "Factory Portal, NCR Reports",
+     "Per company policy"
+    ]
+   ],
+   "history": [
+    [
+     "1.0",
+     "1 Dec 2026",
+     "Initial issue, written from the Factory Portal as built.",
+     "Production"
+    ]
+   ]
+  },
+  {
+   "code": "SOP-SAF-001",
+   "short": "SAF-001",
+   "group": "Safety",
+   "title": "Safety Sign-offs: Toolbox Talks, SWP & Safety Alerts",
+   "rev": "1.0",
+   "status": "Draft for review",
+   "area": "Safety",
+   "owner": "Production Manager",
+   "parent": "-",
+   "portal": "Safety (Safety & Compliance)",
+   "effective": "1 Dec 2026",
+   "review": "1 Dec 2027",
+   "purpose": "To set out how safety sign-offs are done on the tablet: signing on to a toolbox talk, signing off a Safe Work Practice (SWP) with assessor verification, and raising and closing out a safety alert.",
+   "scope": "All staff. Covers the three sign-off processes on the portal Safety page. It does not replace the content of any SWP or the WHS procedures themselves.",
+   "resp": [
+    [
+     "All staff",
+     "Sign their own toolbox talk attendance, complete their own SWP self-assessments, raise safety alerts."
+    ],
+    [
+     "Supervisor and above",
+     "Record toolbox talks, pass the tablet for sign-on, close talks, close out safety alerts."
+    ],
+    [
+     "Assessor",
+     "Verifies each employee's SWP competency. An assessor never verifies their own record."
+    ],
+    [
+     "Manager / Admin",
+     "Sets who is an assessor, which SWPs apply to whom, and can revoke a sign-off."
+    ]
+   ],
+   "materials": [
+    "Tablet signed in to the Factory Portal",
+    "The toolbox talk document (Word or PDF) if there is one",
+    "Each person's own portal login"
+   ],
+   "safety_lead": "Nobody signs for anybody else. The portal rejects a signature saved against another person, and a signature cannot be changed once given.",
+   "safety": [],
+   "pre": [],
+   "post": [],
+   "proc_title": "Procedure",
+   "proc_intro": "Open <span class=\"ui\">&ldquo;Safety&rdquo;</span> from the menu. The tabs are Safety Alerts, Toolbox Talks, SWP Compliance and Sign-off Log.",
+   "steps": [
+    {
+     "t": "Record the talk",
+     "r": "Supervisor",
+     "x": "Create the talk before or straight after it is held. The date can be back-dated to when it happened.",
+     "group": "A. Toolbox talk sign-on",
+     "portal": [
+      "Open <span class=\"ui\">&ldquo;Safety&rdquo;</span> &gt; <span class=\"ui\">&ldquo;Toolbox Talks&rdquo;</span> and tap <span class=\"ui\">&ldquo;+ New Toolbox Talk&rdquo;</span>.",
+      "If there is a talk document, drop the Word or PDF file on the drop area. It fills in the form and is kept as the source document.",
+      "Complete <span class=\"ui\">&ldquo;Topic&rdquo;</span>, <span class=\"ui\">&ldquo;Date &amp; time held&rdquo;</span>, <span class=\"ui\">&ldquo;Location&rdquo;</span>, <span class=\"ui\">&ldquo;What was covered&rdquo;</span>, <span class=\"ui\">&ldquo;Hazards discussed&rdquo;</span>, <span class=\"ui\">&ldquo;Controls agreed&rdquo;</span> and <span class=\"ui\">&ldquo;Follow-up actions&rdquo;</span>.",
+      "Under <span class=\"ui\">&ldquo;Who attended?&rdquo;</span> tick the names, then tap <span class=\"ui\">&ldquo;Create talk&rdquo;</span>."
+     ],
+     "ptag": "On the tablet"
+    },
+    {
+     "t": "Pass the tablet around",
+     "r": "Supervisor / All attendees",
+     "x": "Each person signs for themselves, in front of the supervisor, before leaving the talk.",
+     "portal": [
+      "Tap <span class=\"ui\">&ldquo;Pass the tablet around&rdquo;</span>.",
+      "Each person taps their own name under <span class=\"ui\">&ldquo;Tap your name&rdquo;</span>, draws their <span class=\"ui\">&ldquo;Signature&rdquo;</span>, and taps <span class=\"ui\">&ldquo;Sign and submit&rdquo;</span>.",
+      "When everyone has signed, tap <span class=\"ui\">&ldquo;Done&rdquo;</span>."
+     ],
+     "ptag": "On the tablet",
+     "photo": {
+      "id": "SAF-001-1",
+      "cap": "Team at a toolbox talk with the tablet being passed for signature"
+     }
+    },
+    {
+     "t": "Absent or missed",
+     "r": "Supervisor / Staff",
+     "x": "Anyone who did not sign on the day sees a prompt on their own login and signs there. Mark genuine absences as an apology with the reason.",
+     "portal": [
+      "Staff: tap <span class=\"ui\">&ldquo;Sign now&rdquo;</span> on the toolbox talk prompt.",
+      "Supervisor: use <span class=\"ui\">&ldquo;Apology&rdquo;</span> for someone who was away, or <span class=\"ui\">&ldquo;+ Add attendee&rdquo;</span> for someone missed off the list."
+     ],
+     "ptag": "On the tablet"
+    },
+    {
+     "t": "Close and file",
+     "r": "Supervisor",
+     "x": "Close the talk once everyone has signed or been marked as an apology.",
+     "portal": [
+      "Tap <span class=\"ui\">&ldquo;Close talk&rdquo;</span>. It warns if anyone is still unsigned.",
+      "Tap <span class=\"ui\">&ldquo;Download record&rdquo;</span> for the printable record with signatures."
+     ],
+     "ptag": "On the tablet"
+    },
+    {
+     "t": "Read the SWP",
+     "r": "Employee",
+     "x": "Every machine and task with an SWP must be signed off before you do the work unsupervised.",
+     "group": "B. Safe Work Practice (SWP) sign-off",
+     "portal": [
+      "Open <span class=\"ui\">&ldquo;Safety&rdquo;</span> &gt; <span class=\"ui\">&ldquo;SWP Compliance&rdquo;</span>, tap your name tile, then the SWP card.",
+      "Tap <span class=\"ui\">&ldquo;View SWP Document (PDF)&rdquo;</span> and read it.",
+      "Tick <span class=\"ui\">&ldquo;I confirm I have read and understood this Safe Work Practice document&rdquo;</span>."
+     ],
+     "ptag": "On the tablet",
+     "photo": {
+      "id": "SAF-001-2",
+      "cap": "Employee reading an SWP on the tablet beside the machine it covers"
+     }
+    },
+    {
+     "t": "Quiz and self-assessment",
+     "r": "Employee",
+     "x": "Where the SWP has a quiz, the pass mark is 70 percent. Then rate yourself honestly on every competency item.",
+     "portal": [
+      "Answer all the quiz questions and tap <span class=\"ui\">&ldquo;Submit Quiz&rdquo;</span>.",
+      "Rate each competency: ND, AC, C, HC or E (Needs Development through to Exceptional).",
+      "Enter <span class=\"ui\">&ldquo;Your initials&rdquo;</span> and tap <span class=\"ui\">&ldquo;Complete Self-Assessment &amp; Sign&rdquo;</span>. Your status becomes Awaiting Assessor."
+     ],
+     "ptag": "On the tablet"
+    },
+    {
+     "t": "Assessor verification",
+     "r": "Assessor",
+     "x": "The assessor watches the employee do the task, then verifies on their own login.",
+     "portal": [
+      "Sign in as yourself and open the employee's SWP card at <span class=\"ui\">&ldquo;Assessor Competency Verification&rdquo;</span>.",
+      "Rate each item, enter <span class=\"ui\">&ldquo;Assessor initials&rdquo;</span> and any <span class=\"ui\">&ldquo;Comments&rdquo;</span>.",
+      "Tap <span class=\"ui\">&ldquo;Confirm All Competencies Verified&rdquo;</span>. The status becomes Current."
+     ],
+     "ptag": "On the tablet",
+     "photo": {
+      "id": "SAF-001-3",
+      "cap": "Assessor observing an operator at the machine"
+     }
+    },
+    {
+     "t": "Keep it current",
+     "r": "Employee / Manager",
+     "x": "A sign-off lasts 12 months from verification unless the SWP is set otherwise. Status shows as Current, Due Soon (within 60 days), Overdue, Awaiting Assessor or Not Signed. Redo the sign-off before it goes Overdue. The Sign-off Log tab holds the training record."
+    },
+    {
+     "t": "Raise an alert",
+     "r": "All staff",
+     "x": "Raise an alert for any hazard, near miss or unsafe condition as soon as you see it. Make the area safe first if you can do so without risk.",
+     "group": "C. Safety alerts",
+     "portal": [
+      "Open <span class=\"ui\">&ldquo;Safety&rdquo;</span> &gt; <span class=\"ui\">&ldquo;Safety Alerts&rdquo;</span> and tap <span class=\"ui\">&ldquo;+ Raise Alert&rdquo;</span>.",
+      "Enter <span class=\"ui\">&ldquo;Title&rdquo;</span>, <span class=\"ui\">&ldquo;Category&rdquo;</span>, <span class=\"ui\">&ldquo;Priority&rdquo;</span> (Critical, High, Medium or Low), <span class=\"ui\">&ldquo;Location&rdquo;</span> and <span class=\"ui\">&ldquo;Details&rdquo;</span>.",
+      "Set <span class=\"ui\">&ldquo;Assign to&rdquo;</span> and <span class=\"ui\">&ldquo;Action due by&rdquo;</span> if you know them, and tap <span class=\"ui\">&ldquo;Add Photo&rdquo;</span> (up to 3).",
+      "Tap <span class=\"ui\">&ldquo;Raise Alert&rdquo;</span>. Critical and High alerts pin to the dashboard automatically."
+     ],
+     "ptag": "On the tablet",
+     "photo": {
+      "id": "SAF-001-4",
+      "cap": "A hazard being photographed for a safety alert"
+     }
+    },
+    {
+     "t": "Close out",
+     "r": "Supervisor and above",
+     "x": "An alert is closed only when the action has been done, not when it has been noticed.",
+     "portal": [
+      "Open the alert and tap <span class=\"ui\">&ldquo;Close out&rdquo;</span>.",
+      "Enter <span class=\"ui\">&ldquo;Action taken&rdquo;</span> and tap <span class=\"ui\">&ldquo;Close out alert&rdquo;</span>. It is archived with who closed it and when."
+     ],
+     "ptag": "On the tablet"
+    }
+   ],
+   "note": "",
+   "confirm": [
+    "How often toolbox talks are held and who runs them.",
+    "Who the assessors are for each machine.",
+    "That the 12-month SWP expiry is the period you want."
+   ],
+   "records": [
+    [
+     "Toolbox talk record and signatures",
+     "Factory Portal, Safety, Toolbox Talks",
+     "Per WHS record requirements"
+    ],
+    [
+     "SWP sign-offs and assessor verification",
+     "Factory Portal, Safety, Sign-off Log",
+     "Per WHS record requirements"
+    ],
+    [
+     "Safety alerts and close-out",
+     "Factory Portal, Safety, Safety Alerts",
+     "Per WHS record requirements"
+    ]
+   ],
+   "history": [
+    [
+     "1.0",
+     "1 Dec 2026",
+     "Initial issue, written from the Factory Portal as built.",
+     "Production"
+    ]
+   ]
+  },
+  {
+   "code": "SOP-STR-001",
+   "short": "STR-001",
+   "group": "Stores",
+   "title": "Supplier Ordering Stock Take",
+   "rev": "1.0",
+   "status": "Draft for review",
+   "area": "Stores",
+   "owner": "Stores / Production Manager",
+   "parent": "-",
+   "portal": "Supplier Ordering",
+   "effective": "1 Dec 2026",
+   "review": "1 Dec 2027",
+   "purpose": "To count consumable stock by supplier on the tablet so that anything at or below its minimum is ordered automatically and the office is emailed the order. This replaces handwritten lists carried to the office.",
+   "scope": "Consumables and stocked items held under Supplier Ordering: Lincoln, Powder Coaters, CRL, KJ Bolts and JH Williams. Alspec and AWS are in the list but have no items loaded yet. Extrusion for jobs is ordered through SOP-PRD-010. Invisi-Gard mesh is worked out on the Invisi-Gard mesh tab.",
+   "resp": [
+    [
+     "Stores / Factory staff",
+     "Count each item and submit the order."
+    ],
+    [
+     "Office",
+     "Receives the order email and places the order with the supplier."
+    ],
+    [
+     "Managers",
+     "Set minimum and order quantities, add items, set shelf locations, mark orders Ordered and Received."
+    ]
+   ],
+   "materials": [
+    "Tablet signed in to the Factory Portal",
+    "Shelves labelled to match the shelf location in the portal"
+   ],
+   "safety_lead": "",
+   "safety": [],
+   "pre": [],
+   "post": [],
+   "proc_title": "Procedure",
+   "proc_intro": "Count one supplier at a time, shelf by shelf, in the order the list is shown.",
+   "steps": [
+    {
+     "t": "Open the supplier",
+     "r": "Stores",
+     "x": "The list shows each item's product, spec or code, shelf location, minimum and order quantity.",
+     "portal": [
+      "Tap <span class=\"ui\">&ldquo;Sign In&rdquo;</span>, pick your name under <span class=\"ui\">&ldquo;Select your name&rdquo;</span>, type your password and tap <span class=\"ui\">&ldquo;Sign In&rdquo;</span>.",
+      "Open <span class=\"ui\">&ldquo;Supplier Ordering&rdquo;</span> and tap the supplier's tab."
+     ],
+     "ptag": "On the tablet",
+     "photo": {
+      "id": "STR-001-1",
+      "cap": "Consumables shelving with shelf labels, tablet in hand"
+     }
+    },
+    {
+     "t": "Count and enter the quantity left",
+     "r": "Stores",
+     "x": "Count what is physically on the shelf. Do not estimate from memory.",
+     "portal": [
+      "Enter the count in <span class=\"ui\">&ldquo;Qty left&rdquo;</span> for each item.",
+      "Any item at or below its <span class=\"ui\">&ldquo;Min&rdquo;</span> is added to the order automatically at its <span class=\"ui\">&ldquo;Order qty&rdquo;</span>."
+     ],
+     "ptag": "On the tablet",
+     "photo": {
+      "id": "STR-001-2",
+      "cap": "Close-up of an item being counted against the tablet"
+     }
+    },
+    {
+     "t": "Add a manual order where a big job is coming",
+     "r": "Stores",
+     "x": "If you know more than the normal quantity is needed, say so on the line.",
+     "portal": [
+      "Enter the quantity in <span class=\"ui\">&ldquo;Manual order&rdquo;</span>. It overrides the normal order quantity and is marked as manual in the email.",
+      "To order an item that is not low, tap its status badge."
+     ],
+     "ptag": "On the tablet"
+    },
+    {
+     "t": "Submit the order",
+     "r": "Stores",
+     "x": "Submitting saves the counts, creates the order and emails it to the office. Check the lines to be ordered before you submit."
+    },
+    {
+     "t": "Office places the order",
+     "r": "Office",
+     "x": "The order arrives by email at the office and appears in the order history as Sent."
+    },
+    {
+     "t": "Mark ordered and received",
+     "r": "Manager",
+     "x": "Update the order in the history as it progresses: Sent, then Ordered, then Received when the goods are on the shelf."
+    }
+   ],
+   "note": "Minimum quantities were loaded as starting guesses. Managers adjust the minimum and order quantity on each line as the right levels become clear.",
+   "confirm": [
+    "How often each supplier is counted (suggested: weekly, on a set day).",
+    "Real minimum and order quantities for each item.",
+    "Alspec and AWS order forms are still to be loaded."
+   ],
+   "records": [
+    [
+     "Counts, who and when",
+     "Factory Portal, Supplier Ordering",
+     "Per company policy"
+    ],
+    [
+     "Orders and status",
+     "Factory Portal, Supplier Ordering, order history",
+     "Per company policy"
+    ],
+    [
+     "Order email",
+     "Office mailbox",
+     "Per company policy"
+    ]
+   ],
+   "history": [
+    [
+     "1.0",
+     "1 Dec 2026",
+     "Initial issue, written from the Factory Portal as built.",
+     "Production"
+    ]
+   ]
+  },
+  {
+   "code": "SOP-OFF-001",
+   "short": "OFF-001",
+   "group": "Office",
+   "title": "Client Portal Quote Sign-off",
+   "rev": "1.0",
+   "status": "Draft for review",
+   "area": "Office / Sales",
+   "owner": "Office Manager",
+   "parent": "-",
+   "portal": "Client Portal (portal.windowmakers.com.au)",
+   "effective": "1 Dec 2026",
+   "review": "1 Dec 2027",
+   "purpose": "To set out how a quote is loaded into the client portal, sent, accepted and signed by the client, and taken through deposit, production and the delivery date, so that every job starts from a signed quote with confirmed sizes.",
+   "scope": "Office and sales staff using the client portal. The factory's part starts when the job is in ESP (SOP-PRD-001). Warranty certificates are not issued from the portal.",
+   "resp": [
+    [
+     "Sales / Office",
+     "Creates the job, imports and checks the quote, sends it, handles revisions, proposes the delivery date."
+    ],
+    [
+     "Client",
+     "Reviews, confirms dimensions, signs and accepts, confirms the delivery date."
+    ],
+    [
+     "Accounts",
+     "Checks and pushes the deposit and balance invoices to Xero."
+    ]
+   ],
+   "materials": [
+    "Staff login to the client portal",
+    "The quote in vQuote (preferred) or its PDF",
+    "Xero and ESP access"
+   ],
+   "safety_lead": "",
+   "safety": [],
+   "pre": [],
+   "post": [],
+   "proc_title": "Procedure",
+   "proc_intro": "The job's stage bar runs Quoting, Awaiting client, Signed, Deposit, Production, Delivery, Complete, and always shows the next action.",
+   "steps": [
+    {
+     "t": "Create the client and project",
+     "r": "Sales / Office",
+     "x": "Set the payment terms here: COD is the default, or 30 day EOM for account customers.",
+     "group": "A. Load and send the quote",
+     "portal": [
+      "Sign in on the staff side and click <span class=\"ui\">&ldquo;+ New client / project&rdquo;</span>.",
+      "Type the details or use the vQuote search to fill them in.",
+      "If the reference already exists, choose <span class=\"ui\">&ldquo;Open existing job&rdquo;</span> rather than making a duplicate.",
+      "Click <span class=\"ui\">&ldquo;Create project&rdquo;</span> or <span class=\"ui\">&ldquo;Create project + quote&rdquo;</span>."
+     ],
+     "ptag": "In the client portal"
+    },
+    {
+     "t": "Import the quote",
+     "r": "Sales / Office",
+     "x": "Import from vQuote wherever possible: sizes come straight from the database. Dropping the quote PDF is the fallback.",
+     "portal": [
+      "On the <span class=\"ui\">&ldquo;Quote&rdquo;</span> tab search vQuote, press <span class=\"ui\">&ldquo;Select&rdquo;</span>, check the preview and click <span class=\"ui\">&ldquo;Import N items from vQuote&rdquo;</span>.",
+      "Click <span class=\"ui\">&ldquo;Create client PDF&rdquo;</span> and check it in the new tab. It shows no line prices.",
+      "Fallback: drop the original quote PDF on the drop area."
+     ],
+     "ptag": "In the client portal"
+    },
+    {
+     "t": "Check the import preview",
+     "r": "Sales / Office",
+     "x": "Check the preview against the quote every time. On a Window Makers quote the Dimension line is always height first.",
+     "portal": [
+      "Green notes show sizes, total and glass that were read straight from the PDF.",
+      "An amber warning means sizes look swapped: check against the PDF and use the swap button.",
+      "A red panel means no quote total was found. The import is disabled until it is fixed."
+     ],
+     "ptag": "In the client portal",
+     "warn": "<strong>Never send a $0 quote.</strong> If the total is missing, re-import or type it into <span class=\"ui\">&ldquo;Total inc GST&rdquo;</span> under <span class=\"ui\">&ldquo;Quote details &amp; email settings&rdquo;</span>."
+    },
+    {
+     "t": "Send to the client",
+     "r": "Sales / Office",
+     "x": "Add any <span class=\"ui\">&ldquo;Notes for the client&rdquo;</span> and CC addresses, then send. The primary contact gets a personal sign-in button; CC addresses get a plain portal link.",
+     "portal": [
+      "Click <span class=\"ui\">&ldquo;Send to client&rdquo;</span>.",
+      "If there is no reply after 5 days the stage bar offers <span class=\"ui\">&ldquo;Send reminder&rdquo;</span>."
+     ],
+     "ptag": "In the client portal",
+     "photo": {
+      "id": "OFF-001-1",
+      "cap": "Screenshot: staff Quote tab ready to send"
+     }
+    },
+    {
+     "t": "Client reviews",
+     "r": "Client",
+     "x": "The client signs in from the email, with no password. They can download the PDF, set a preferred delivery date (a preference only), forward the quote, or ask for a change to a size.",
+     "group": "B. Client review and sign-off",
+     "portal": [
+      "A change is sent with <span class=\"ui\">&ldquo;Request change&rdquo;</span> then <span class=\"ui\">&ldquo;Send review to Window Makers&rdquo;</span>."
+     ],
+     "ptag": "What the client sees"
+    },
+    {
+     "t": "Revise if asked",
+     "r": "Sales / Office",
+     "x": "When the client asks for changes, an amber panel shows on the Quote tab. Import the revised quote onto the sent quote: it becomes the next version and the old one is superseded.",
+     "portal": [
+      "Click <span class=\"ui\">&ldquo;Review changes &amp; revise&rdquo;</span>, import the new version, then <span class=\"ui\">&ldquo;Send revised quote to client&rdquo;</span>."
+     ],
+     "ptag": "In the client portal"
+    },
+    {
+     "t": "Client signs and accepts",
+     "r": "Client",
+     "x": "The acceptance records the typed name, the date and time, the dimensions choice and the device used. There is no drawn signature.",
+     "portal": [
+      "Click <span class=\"ui\">&ldquo;Accept &amp; sign&rdquo;</span>.",
+      "Answer the dimensions question: <span class=\"ui\">&ldquo;Dimensions confirmed&rdquo;</span> or <span class=\"ui\">&ldquo;Sizes to be confirmed&rdquo;</span>.",
+      "Type their full name and click <span class=\"ui\">&ldquo;Sign &amp; accept quote&rdquo;</span>."
+     ],
+     "ptag": "What the client sees",
+     "photo": {
+      "id": "OFF-001-2",
+      "cap": "Screenshot: the client's Accept this quote panel"
+     }
+    },
+    {
+     "t": "Acceptance outside the portal",
+     "r": "Sales / Office",
+     "x": "If the client accepts by phone or email, record it so the job can move on, and keep the email on file.",
+     "portal": [
+      "Click <span class=\"ui\">&ldquo;Record acceptance (no portal)&rdquo;</span>."
+     ],
+     "ptag": "In the client portal"
+    },
+    {
+     "t": "Print the signed quote for the factory",
+     "r": "Sales / Office",
+     "x": "Page 1 is the job cover sheet (colour, version signed, job number, site address, terms, item counts). Page 2 is the acceptance record. The original quote follows.",
+     "group": "C. After acceptance",
+     "portal": [
+      "On the Quote tab click <span class=\"ui\">&ldquo;Print signed quote (PDF)&rdquo;</span>."
+     ],
+     "ptag": "In the client portal",
+     "photo": {
+      "id": "OFF-001-3",
+      "cap": "Printed job cover sheet as it goes to the factory"
+     }
+    },
+    {
+     "t": "Deposit and Xero",
+     "r": "Accounts",
+     "x": "COD jobs get a 50 percent deposit invoice, created when Invoicing is first opened. Account (30 day EOM) jobs have no deposit and are clear for production at sign-off.",
+     "portal": [
+      "Click <span class=\"ui\">&ldquo;Invoice this job&rdquo;</span> and check the invoice.",
+      "Click <span class=\"ui\">&ldquo;Push to Xero&rdquo;</span>."
+     ],
+     "ptag": "In the client portal",
+     "warn": "A pushed invoice is live in Xero. A mistaken push has to be voided in Xero."
+    },
+    {
+     "t": "Sizes, then production",
+     "r": "Sales / Office",
+     "x": "If the client chose sizes to be confirmed, an outstanding item stays open until they confirm on their Confirm Sizes tab. Do not move the job to production with sizes unconfirmed. Process the quote into a job in ESP; the portal links to it on its next sync.",
+     "portal": [
+      "Click <span class=\"ui\">&ldquo;Move to production&rdquo;</span> to create the schedule.",
+      "Check the ESP panel on the <span class=\"ui\">&ldquo;Schedule&rdquo;</span> tab shows the job linked."
+     ],
+     "ptag": "In the client portal"
+    },
+    {
+     "t": "Delivery date",
+     "r": "Sales / Office",
+     "x": "Do not promise a delivery day at quoting. When ESP shows production complete, propose a date for the client to confirm.",
+     "portal": [
+      "On the <span class=\"ui\">&ldquo;Schedule&rdquo;</span> tab, in the Delivery date card, enter the date and a note and click <span class=\"ui\">&ldquo;Send to client to confirm&rdquo;</span>.",
+      "The client answers with confirm or a different date. If they confirm by phone, click <span class=\"ui\">&ldquo;Confirmed (outside the portal)&rdquo;</span>."
+     ],
+     "ptag": "In the client portal"
+    }
+   ],
+   "note": "Clients never see line prices. A forwarded quote PDF does show the full pricing: remind builders of this before they forward it.",
+   "confirm": [
+    "Who in the office owns each step (sales, accounts).",
+    "Not built yet, so not described here: warranty certificates, and proof of delivery shown to the client.",
+    "Several client-side flows are noted in the project notes as not yet tested by a person (personal email links, one-step revision, one email for several quotes)."
+   ],
+   "records": [
+    [
+     "Quote versions and client PDF",
+     "Client portal, Quote tab",
+     "Per company policy"
+    ],
+    [
+     "Acceptance record (name, time, dimensions choice)",
+     "Client portal; printed with the signed quote",
+     "Per company policy"
+    ],
+    [
+     "Deposit and balance invoices",
+     "Xero",
+     "Per tax record requirements"
+    ],
+    [
+     "Delivery date proposal and confirmation",
+     "Client portal, Schedule tab",
+     "Per company policy"
+    ]
+   ],
+   "history": [
+    [
+     "1.0",
+     "1 Dec 2026",
+     "Initial issue, written from the client portal as built.",
+     "Office"
+    ]
+   ]
+  }
+ ]
+}
