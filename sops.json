@@ -166,7 +166,7 @@
    "short": "PRD-002",
    "group": "Production",
    "title": "Receiving — Aluminium, Timber & Frame Materials",
-   "rev": "2.0",
+   "rev": "2.1",
    "status": "Draft for review",
    "area": "Stores",
    "owner": "Stores / Leading Hand",
@@ -187,7 +187,7 @@
     ],
     [
      "Office / Purchasing",
-     "Receives the NCR email, chases the supplier, records the supplier reference against the NCR."
+     "Loads each delivery docket into Goods In when the supplier emails it. Receives the NCR email, chases the supplier, records the supplier reference against the NCR."
     ],
     [
      "Production Manager",
@@ -213,18 +213,20 @@
    "proc_intro": "Do every step when the delivery arrives, before any of it is released to the floor.",
    "steps": [
     {
-     "t": "Load the docket into Goods In",
-     "r": "Stores / Office",
-     "x": "Each delivery is logged from the supplier's docket. Goods In has a tab for each main supplier.",
+     "t": "Office: upload the delivery docket",
+     "r": "Office",
+     "x": "The office loads each delivery docket into Goods In as soon as the supplier emails it, so the delivery is already waiting on the tablet when the goods arrive. The numbers below match the picture.",
      "portal": [
-      "Tap <span class=\"ui\">&ldquo;Sign In&rdquo;</span>, pick your name under <span class=\"ui\">&ldquo;Select your name&rdquo;</span>, type your password and tap <span class=\"ui\">&ldquo;Sign In&rdquo;</span>.",
-      "Open <span class=\"ui\">&ldquo;Goods In&rdquo;</span> and tap the supplier tab (<span class=\"ui\">&ldquo;AWS&rdquo;</span> or <span class=\"ui\">&ldquo;Alspec&rdquo;</span>).",
-      "On <span class=\"ui\">&ldquo;Receive a delivery&rdquo;</span> set <span class=\"ui\">&ldquo;Delivery date (optional)&rdquo;</span> and drop or select the docket PDF. The lines are read in automatically and the delivery shows as Pending."
+      "<b>Sign in.</b> Your name shows at the bottom left once you are signed in.",
+      "<b>Select the supplier.</b> Open <span class=\"ui\">&ldquo;Goods In&rdquo;</span> and click the supplier tab: <span class=\"ui\">&ldquo;AWS&rdquo;</span>, <span class=\"ui\">&ldquo;Alspec&rdquo;</span> or <span class=\"ui\">&ldquo;Viridian&rdquo;</span>.",
+      "<b>Select <span class=\"ui\">&ldquo;Receive a delivery&rdquo;</span>.</b>",
+      "<b>Drag and drop the PDF delivery docket</b> from the supplier&rsquo;s email onto the box, or click the box to choose the file. The lines are read in automatically and the delivery shows as Pending under <span class=\"ui\">&ldquo;Incoming deliveries&rdquo;</span>."
      ],
-     "ptag": "On the tablet",
+     "ptag": "In the office",
      "photo": {
       "id": "PRD-002-1",
-      "cap": "Tablet showing the Goods In page with a docket loaded"
+      "cap": "Goods In with the four upload steps numbered: 1 sign in, 2 supplier, 3 Receive a delivery, 4 drop the docket",
+      "wide": true
      }
     },
     {
@@ -239,7 +241,8 @@
      "ptag": "On the tablet",
      "photo": {
       "id": "PRD-002-2",
-      "cap": "Stores person checking a bundle label against the tablet"
+      "cap": "A delivery opened from Incoming deliveries, with a line ticked Received and its quantity entered",
+      "wide": true
      }
     },
     {
@@ -261,11 +264,7 @@
       "Add photos of the damage and the label.",
       "Tap <span class=\"ui\">&ldquo;Raise N NCR(s) &amp; send one email&rdquo;</span>. The office is emailed."
      ],
-     "ptag": "On the tablet",
-     "photo": {
-      "id": "PRD-002-4",
-      "cap": "Damaged extrusion being photographed with the tablet"
-     }
+     "ptag": "On the tablet"
     },
     {
      "t": "Quarantine and store",
@@ -311,6 +310,12 @@
      "1 Dec 2026",
      "Moved to the 2026 design guide. Portal and tablet sign-off steps and photo positions added.",
      "Production"
+    ],
+    [
+     "2.1",
+     "7 Dec 2026",
+     "Step 1 rewritten as the office docket upload with a numbered screen picture. Step 2 picture changed to the delivery screen. Step 4 photo box removed.",
+     "Ben Gill"
     ]
    ]
   },
