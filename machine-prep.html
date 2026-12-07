@@ -247,6 +247,16 @@ function tplFor(ext,opDescr,opt,piecePos){
     return{p:p,n:n,i:i}}).sort((a,b)=>b.n-a.n||a.i-b.i);
   return{best:sc[0].n>0?sc[0].p:null,all:c};
 }
+// Where each vQuote lock-type job is really done (Ben, 8 Dec): 42204 goes through the punch; locks and mortices
+// on 42035 and 42068, keepers on a jamb, and the cam handle holes on 14016 are done by hand. The rest is CNC.
+function vqStation(ext,pp,op){
+  const b=(String(ext||'').match(/^\d{5}/)||[''])[0];
+  if(b==='42204')return 'punch';
+  if(b==='42035'||b==='42068'||b==='14016'||/cam handle/i.test(op||''))return 'hand';
+  if(/keeper/i.test(op||'')&&/jamb/i.test(pp||''))return 'hand';
+  return 'cnc';
+}
+const STNNAME={punch:'Punch',cnc:'CNC',hand:'By hand'};
 function buildJob(job,bars,mill,opts){
   const by={},info=job.item_info||{},held=new Set(job.held_items||[]);
   bars.forEach(b=>{const dn=new Set(b.done_cuts||[]);(b.cuts||[]).forEach((c,i)=>{
@@ -264,7 +274,7 @@ function buildJob(job,bars,mill,opts){
     if(!answered(r)){gaps.push(t);return}
     t.ops=opsOf(r);
     // where vQuote lists this item's machining, its lock work replaces any lock-type CNC answer from the rules page
-    if(vqItems[itemNo(t.item)])t.ops=t.ops.filter(o=>!(o.k==='cnc'&&CNCWORK.test(o.detail||'lock')));
+    if(vqItems[itemNo(t.item)])t.ops=t.ops.filter(o=>!(o.k==='cnc'?CNCWORK.test(o.detail||'lock'):(o.k==='hand'||o.k==='punch')&&CNCWORK.test(o.detail||'')));
     if(t.ops.length)tasks.push(t);
   });
   const g={};
@@ -275,9 +285,10 @@ function buildJob(job,bars,mill,opts){
   });
   Object.keys(g).forEach(k=>{
     const v=g[k],b=by[v.item+'|'+v.ext],o=(opts||{})[v.pos]||null,descr=info[v.item]||'',series=seriesOf(descr);
+    const stn=vqStation(v.ext,v.pp,v.op),lockType=o&&o.lock_type&&!/^not required$/i.test(o.lock_type.trim())?o.lock_type:'';
     const detail=v.op+(v.pp?' · '+v.pp:'')+(v.xs.length?' · at '+v.xs.sort((a,c)=>a-c).map(x=>mm(Math.round(x))).join(' and ')+' mm':'');
     tasks.push({item:v.item,ext:(v.ext||'?')+'@'+v.pp,extShow:v.ext,desc:(b&&b.desc)||'',pieces:1,cut:b&&b.cut>=b.pieces?1:0,sizes:{},descr:descr,series:series,sec:series?secOf(series):'Other',
-      held:held.has(v.item),vq:true,lock:o&&o.lock_type||'',lockH:o&&o.lock_height_mm||null,tpl:tplFor(v.ext,v.op,o,v.pp),ops:[{k:'cnc',label:'CNC',detail:detail}]});
+      held:held.has(v.item),vq:true,lock:lockType,lockH:lockType&&o.lock_height_mm||null,tpl:stn==='cnc'?tplFor(v.ext,v.op,o,v.pp):null,ops:[{k:stn,label:STNNAME[stn],detail:detail}]});
   });
   gaps.sort((a,b)=>String(a.series).localeCompare(String(b.series))||String(a.ext).localeCompare(String(b.ext)));
   return{tasks:tasks,gaps:gaps};
@@ -420,6 +431,7 @@ function cncHTML(L){
   if(!L.vq)return '';
   let h='';
   if(L.lock||L.lockH)h+='<div class="pcs">'+(L.lock?'Lock: '+esc(L.lock):'')+(L.lock&&L.lockH?' · ':'')+(L.lockH?'lock height '+mm(L.lockH)+' mm':'')+'</div>';
+  if(L.k!=='cnc')return h;
   const t=L.tpl,li=p=>'<li>'+esc(p.tpl)+' → '+esc(p.descr||p.ext)+' ('+esc(p.ext)+')</li>';
   if(t&&t.best)h+='<div class="pcs tpl">Lotti template: <b>'+esc(t.best.tpl)+'</b> → <b>'+esc(t.best.descr||t.best.ext)+'</b> <span class="num">('+esc(t.best.ext)+')</span>'+
     (t.all.length>1?'<details><summary>'+(t.all.length-1)+' other '+(t.all.length===2?'piece':'pieces')+' for this extrusion</summary><ul>'+t.all.filter(p=>p!==t.best).map(li).join('')+'</ul></details>':'')+'</div>';
