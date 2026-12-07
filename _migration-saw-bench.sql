@@ -569,3 +569,13 @@ create trigger saw_pick_line_stocked before insert on public.saw_pick_lines
 --   extn_shapes rows for IDFC, IWF1E, IMR1 were TRACED from the supplier price list pictures, not
 --   drawn from vQuote like the rest (build_note says so). Sizes are approximate. If the vQuote shape
 --   sync ever rewrites the table wholesale, these three need re-adding.
+
+-- ── 7 Dec 2026: 72814 on 5,000 mm, and the Machine and Prep trial page ───────────────────────
+-- All already applied to the live database.
+--   saw_renest_stock(bars, extrusion, length): lays one aluminium extrusion out again on the length
+--     Window Makers stocks (40 mm per length + 6 mm per cut). saw_cutplan_normalise now runs
+--     reveals (5,400) -> 72814 (5,000) -> Invisi-Gard swap. vQuote and ESP still say 5,450 for 72814.
+--   mp_done (job_id, item, extrusion, station): ticks from machine-prep.html. Portal only, never sent to ESP.
+--     station is one of punch, cnc, hand, mohair, gasket, other.
+--   machine-prep.html reads saw_board (stage 3), saw_bars and mp_extrusion_rules. The product series
+--     of an item is the leading number of its description ("504 2 Light Slider" -> 504).

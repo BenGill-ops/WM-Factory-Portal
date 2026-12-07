@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Machine and Prep — Window Makers</title>
+<!--
+  MACHINE AND PREP, TRIAL PAGE (7 Dec 2026). For each job in production it lists what every cut piece
+  needs after the saw (which punch, CNC, by hand, mohair/seals, gasket), from the cut sheets and the
+  answers on machine-rules.html. Ticks are kept in mp_done. Nothing is sent to ESP.
+  Same sign-in as the portal. Not linked from the main menu yet.
+-->
+<style>
+:root{
+  --bg:#eeefec; --surface:#ffffff; --sunk:#e3e5df; --line:#d5d8d0;
+  --fg:#161616; --muted:#5f6660; --ink:#1c1c1c;
+  --green:#4a9a0f; --green-dark:#356f0a; --green-soft:#e3f2d3;
+  --red:#b3261e; --red-soft:#fbe4e2; --amber:#8a5a00; --amber-soft:#fdf0d5;
+  --tap:56px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.35;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,select{font:inherit;color:var(--fg)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+#app{min-height:100%;display:flex;flex-direction:column}
+.top{background:var(--ink);color:#fff;display:flex;align-items:center;gap:14px;padding:10px 16px;min-height:68px;position:sticky;top:0;z-index:5}
+.top h1{font-size:1.2rem;line-height:1.15}
+.top .sub{font-size:.8rem;opacity:.75}
+.grow{flex:1;min-width:0}
+.tabs{display:flex;gap:4px;background:rgba(255,255,255,.12);padding:4px;border-radius:12px}
+.tab{min-height:48px;padding:0 18px;border-radius:9px;color:#fff;font-weight:700}
+.tab.on{background:#fff;color:var(--ink)}
+.bar{position:sticky;top:68px;z-index:4;background:var(--bg);border-bottom:2px solid var(--line);padding:10px 16px}
+.chips{display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+.chip{flex:none;min-height:var(--tap);min-width:76px;padding:6px 14px;border-radius:12px;background:var(--surface);border:2px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.chip b{font-size:1.2rem}
+.chip span{font-size:.72rem;color:var(--muted);font-weight:600}
+.chip.fin{border-color:var(--green);background:var(--green-soft)}
+.chip.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.meter{flex:1;min-width:120px;height:10px;border-radius:999px;background:var(--sunk);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--green)}
+.seg{display:flex;gap:4px;background:var(--sunk);padding:4px;border-radius:12px}
+.seg button{min-height:44px;padding:0 16px;border-radius:9px;font-weight:700;color:var(--muted)}
+.seg button.on{background:var(--surface);color:var(--fg)}
+.main{padding:14px 16px 60px;display:flex;flex-direction:column;gap:12px;max-width:1100px;width:100%;margin:0 auto}
+.card{background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:14px 16px}
+.card.done{border-color:var(--green)}
+.card.bad{border-color:var(--red)}
+.chx{display:flex;gap:14px;align-items:center}
+.chx .ch{flex:1;min-width:0}
+.xp{flex:none;color:var(--fg);background:#fff;border:2px solid var(--line);border-radius:10px;padding:5px}
+.ch{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.code{font-size:1.6rem;font-weight:800;letter-spacing:-.01em}
+.desc{font-size:1.1rem;font-weight:600}
+.use{color:var(--muted);font-size:.82rem;font-weight:600;margin-left:auto;white-space:nowrap}
+.togs{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:12px}
+.pt .togs{grid-template-columns:repeat(3,1fr)}
+@media (max-width:760px){.togs{grid-template-columns:repeat(3,1fr)}}
+.tog{min-height:var(--tap);border-radius:12px;border:2px solid var(--line);background:var(--surface);font-weight:700;padding:4px 6px;line-height:1.15}
+.tog.on{background:var(--green);border-color:var(--green);color:#fff}
+.tog.none.on{background:var(--ink);border-color:var(--ink)}
+.fields{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 12px;margin-top:10px}
+@media (max-width:760px){.fields{grid-template-columns:1fr}}
+.field{display:flex;flex-direction:column;gap:3px;font-size:.78rem;font-weight:700;color:var(--muted)}
+.field input{min-height:52px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:#fff;font-size:1.05rem;width:100%}
+.field.wide{grid-column:1/-1}
+.also{margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:.9rem;color:var(--muted);font-weight:600}
+.btn{min-height:48px;padding:0 16px;border-radius:10px;background:var(--surface);border:2px solid var(--line);font-weight:700}
+.btn.pri{background:var(--green);border-color:var(--green);color:#fff}
+.who{font-size:.85rem;color:var(--muted);font-weight:600;margin-top:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.who.ok{color:var(--green-dark)}
+.who .btn{margin-left:auto}
+.who .btn.chk{border-color:var(--green);color:var(--green-dark)}
+.note{padding:14px 16px;border-radius:12px;background:var(--amber-soft);color:var(--amber);font-weight:600}
+.note.red{background:var(--red-soft);color:var(--red)}
+.empty{text-align:center;color:var(--muted);padding:48px 20px;font-size:1.05rem}
+.empty b{display:block;color:var(--fg);font-size:1.25rem;margin-bottom:6px}
+.login{max-width:420px;margin:40px auto;background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:14px}
+.login select{min-height:52px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:#fff;font-size:1.05rem;width:100%}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:14px 20px;border-radius:12px;font-weight:600;z-index:20;max-width:92vw}
+.toast.bad{background:var(--red)}
+
+.back{min-height:48px;min-width:48px;border-radius:10px;background:rgba(255,255,255,.14);color:#fff;font-weight:800;font-size:1.3rem}
+.top a,.top .lnk{color:#fff;font-weight:700;min-height:48px;padding:0 14px;border-radius:10px;background:rgba(255,255,255,.14);display:flex;align-items:center;text-decoration:none}
+.chip{min-width:96px}
+.chip b{font-size:1rem}
+.jobs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.job{text-align:left;display:flex;flex-direction:column;gap:8px;min-height:120px}
+.job .jn{font-size:1.7rem;font-weight:800;line-height:1}
+.job .jt{font-weight:700;font-size:1.05rem}
+.job .jm{color:var(--muted);font-size:.85rem;font-weight:600;display:flex;gap:10px;flex-wrap:wrap}
+.job.fin{border-color:var(--green);background:var(--green-soft)}
+.ih{font-size:1.05rem;font-weight:800;margin:14px 2px 0;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.ih small{font-weight:600;color:var(--muted);font-size:.9rem}
+.pcs{color:var(--muted);font-weight:600;font-size:.92rem;margin-top:2px}
+.tag{display:inline-block;padding:3px 9px;border-radius:999px;font-size:.75rem;font-weight:800;background:var(--sunk);color:var(--muted);white-space:nowrap}
+.tag.green{background:var(--green-soft);color:var(--green-dark)}
+.tag.amber{background:var(--amber-soft);color:var(--amber)}
+.ops{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.op{display:flex;gap:12px;align-items:center;border-top:2px solid var(--sunk);padding-top:8px}
+.op .what{flex:1;min-width:0}
+.op .st{font-weight:800;font-size:1.05rem}
+.op .dt{color:var(--fg);font-size:.95rem}
+.op .by{color:var(--muted);font-size:.8rem;font-weight:600}
+.tick{flex:none;min-height:60px;min-width:120px;border-radius:12px;border:2px solid var(--line);background:var(--surface);font-weight:800;font-size:1.05rem}
+.tick.on{background:var(--green);border-color:var(--green);color:#fff}
+details.gap{background:var(--surface);border:2px dashed var(--line);border-radius:16px;padding:12px 16px}
+details.gap summary{font-weight:800;min-height:44px;display:flex;align-items:center;cursor:pointer}
+details.gap li{margin:6px 0 6px 18px;font-weight:600}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const SB='https://souwlbqovhhmjrfpxunv.supabase.co';
+const ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNvdXdsYnFvdmhobWpyZnB4dW52Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg0NDMyMjksImV4cCI6MjA5NDAxOTIyOX0.Oo31KVEnbAUwJFwK54TEspRAOI6yLCmFGJxcqcIKhHY';
+const readSess=()=>{try{return JSON.parse(localStorage.getItem('wm_session')||'null')}catch(e){return null}};
+const token=()=>{const s=readSess();return s&&s.access_token?s.access_token:ANON};
+const signedIn=()=>token()!==ANON;
+const me=()=>{try{return JSON.parse(localStorage.getItem('wm_user')||'null')||{}}catch(e){return{}}};
+async function refreshSession(){
+  const s=readSess();if(!s||!s.refresh_token)return false;
+  try{
+    const r=await fetch(SB+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:ANON,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:s.refresh_token})});
+    const d=await r.json();if(!r.ok||!d.access_token)return false;
+    localStorage.setItem('wm_session',JSON.stringify({access_token:d.access_token,refresh_token:d.refresh_token,expires_at:Date.now()+((d.expires_in||3600)*1000)}));
+    return true;
+  }catch(e){return false}
+}
+setInterval(function(){const s=readSess();if(s&&s.expires_at-Date.now()<15*60*1000)refreshSession()},5*60*1000);
+async function api(path,opt,retry){
+  opt=opt||{};
+  const r=await fetch(SB+path,Object.assign({},opt,{headers:Object.assign({apikey:ANON,Authorization:'Bearer '+token(),'Content-Type':'application/json'},opt.headers||{})}));
+  if(r.status===401&&retry!==false&&await refreshSession())return api(path,opt,false);
+  if(!r.ok){let m='';try{const d=await r.json();m=d.message||d.error||d.msg||''}catch(e){}
+    const e=new Error(typeof m==='string'&&m?m:'HTTP '+r.status);e.status=r.status;throw e}
+  const t=await r.text();try{return t?JSON.parse(t):null}catch(e){return null}
+}
+const rest=(p,o)=>api('/rest/v1/'+p,o);
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const plural=(n,w)=>n+' '+w+(n===1?'':'s');
+const mm=n=>Number(n).toLocaleString('en-AU');
+let toastT=null;
+function toast(msg,bad){
+  const old=$('.toast');if(old)old.remove();
+  const t=document.createElement('div');t.className='toast'+(bad?' bad':'');t.setAttribute('role','status');t.textContent=msg;document.body.appendChild(t);
+  clearTimeout(toastT);toastT=setTimeout(()=>t.remove(),bad?7000:2600);
+}
+
+
+// ---------------------------------------------------------------------------------------------
+// MACHINE AND PREP (trial, 7 Dec 2026)
+// What has to happen to each cut piece after the saw: which punch, the CNC, by hand, mohair/seals,
+// gasket. Worked out from the cut sheets (saw_bars) and the answers on machine-rules.html
+// (mp_extrusion_rules: one answer per extrusion per product series). Ticks live in mp_done.
+// Nothing on this page is sent to ESP.
+// ---------------------------------------------------------------------------------------------
+const STN=[['punch','Punch'],['cnc','CNC'],['hand','By hand'],['mohair','Mohair, seals, rubbers'],['gasket','Gasket'],['other','Other prep']];
+const S={view:'home',jobId:null,stn:'',show:'todo',jobs:[],tasks:{},gaps:{},rules:{},done:{},shapes:{},loading:true,err:'',at:null};
+try{S.stn=localStorage.getItem('wm_mp_station')||''}catch(e){}
+const seriesOf=d=>{const m=/^\s*(\d{3}[A-Z]?)\b/.exec(d||'');return m?m[1]:''};
+const itemNo=it=>{const m=/(\d+)$/.exec(it||'');return m?+m[1]:1e9};
+async function restAll(p){let out=[],off=0;for(;;){const d=await rest(p+(p.includes('?')?'&':'?')+'limit=1000&offset='+off)||[];out=out.concat(d);if(d.length<1000)break;off+=1000}return out}
+const answered=r=>r&&(r.punch||r.cnc||r.hand||r.mohair||r.gasket||r.nothing||!!(r.prep_other||'').trim());
+// the label a station is shown and filtered by: each punch is its own station
+function opsOf(r){
+  const o=[];
+  if(r.punch)o.push({k:'punch',label:(r.punch_detail||'').trim()||'Punch (not named yet)',detail:''});
+  if(r.cnc)o.push({k:'cnc',label:'CNC',detail:(r.cnc_detail||'').trim()});
+  if(r.hand)o.push({k:'hand',label:'By hand',detail:(r.hand_detail||'').trim()});
+  if(r.mohair)o.push({k:'mohair',label:'Mohair, seals, rubbers',detail:''});
+  if(r.gasket)o.push({k:'gasket',label:'Gasket',detail:''});
+  if((r.prep_other||'').trim())o.push({k:'other',label:'Other prep',detail:r.prep_other.trim()});
+  return o;
+}
+function buildJob(job,bars){
+  const by={},info=job.item_info||{},held=new Set(job.held_items||[]);
+  bars.forEach(b=>{const dn=new Set(b.done_cuts||[]);(b.cuts||[]).forEach((c,i)=>{
+    if(!c||!c.item)return;
+    const key=c.item+'|'+b.extrusion,q=+c.qty||1;
+    const t=by[key]||(by[key]={item:c.item,ext:b.extrusion,desc:b.description||'',pieces:0,cut:0,sizes:{}});
+    t.pieces+=q;if(dn.has(i))t.cut+=q;t.sizes[c.size]=(t.sizes[c.size]||0)+q;
+  })});
+  const tasks=[],gaps=[];
+  Object.keys(by).forEach(k=>{
+    const t=by[k];t.descr=info[t.item]||'';t.series=seriesOf(t.descr);t.held=held.has(t.item);
+    if(!t.series)return;                                   // angles, delivery lines: not a window or door
+    const r=S.rules[t.series+'|'+t.ext];
+    if(!answered(r)){gaps.push(t);return}
+    t.rule=r;t.ops=opsOf(r);
+    if(t.ops.length)tasks.push(t);
+  });
+  tasks.sort((a,b)=>itemNo(a.item)-itemNo(b.item)||String(a.ext).localeCompare(String(b.ext)));
+  gaps.sort((a,b)=>String(a.series).localeCompare(String(b.series))||String(a.ext).localeCompare(String(b.ext)));
+  return{tasks:tasks,gaps:gaps};
+}
+const dkey=(j,t,o)=>j+'|'+t.item+'|'+t.ext+'|'+o.k;
+const isDone=(j,t,o)=>!!S.done[dkey(j,t,o)];
+function stations(jobIds){
+  const m={},order=[];
+  jobIds.forEach(j=>(S.tasks[j]||[]).forEach(t=>t.ops.forEach(o=>{let s=m[o.label];if(!s){s=m[o.label]={label:o.label,total:0,left:0,k:o.k};order.push(s)}s.total++;if(!isDone(j,t,o))s.left++})));
+  const rank=s=>STN.findIndex(x=>x[0]===s.k);
+  return order.sort((a,b)=>rank(a)-rank(b)||a.label.localeCompare(b.label));
+}
+function countJob(j){let total=0,done=0;(S.tasks[j]||[]).forEach(t=>t.ops.forEach(o=>{if(S.stn&&o.label!==S.stn)return;total++;if(isDone(j,t,o))done++}));return{total:total,done:done}}
+
+async function load(quiet){
+  if(!quiet){S.loading=true;render()}
+  try{
+    const board=await rest('saw_board?stage=eq.3&saw_job_id=not.is.null&select=job_number,title,customer,due_date,saw_job_id&limit=500')||[];
+    const seen={},rows=[];board.forEach(b=>{if(!seen[b.saw_job_id]){seen[b.saw_job_id]=1;rows.push(b)}});
+    const ids=rows.map(r=>r.saw_job_id);
+    let jobs=[],bars=[],done=[],rules=[];
+    if(ids.length){
+      const inl='in.('+ids.join(',')+')';
+      [jobs,bars,done,rules]=await Promise.all([
+        rest('saw_jobs?id='+inl+'&select=id,quote_num,job_number,title,item_info,held_items'),
+        restAll('saw_bars?job_id='+inl+'&select=id,job_id,extrusion,description,cuts,done_cuts&order=id'),
+        restAll('mp_done?job_id='+inl+'&select=job_id,item,extrusion,station,done_by,done_at&order=done_at'),
+        restAll('mp_extrusion_rules?select=series,extrusion,punch,punch_detail,cnc,cnc_detail,hand,hand_detail,mohair,gasket,nothing,prep_other,notes,checked_by&order=id')]);
+    }
+    S.rules={};(rules||[]).forEach(r=>{S.rules[r.series+'|'+r.extrusion]=r});
+    S.done={};(done||[]).forEach(d=>{S.done[d.job_id+'|'+d.item+'|'+d.extrusion+'|'+d.station]=d});
+    const barsBy={};(bars||[]).forEach(b=>{(barsBy[b.job_id]=barsBy[b.job_id]||[]).push(b)});
+    const jb={};(jobs||[]).forEach(j=>{jb[j.id]=j});
+    S.tasks={};S.gaps={};
+    S.jobs=rows.filter(r=>jb[r.saw_job_id]).map(r=>{const j=jb[r.saw_job_id],b=buildJob(j,barsBy[j.id]||[]);S.tasks[j.id]=b.tasks;S.gaps[j.id]=b.gaps;
+      return{id:j.id,no:r.job_number||j.job_number||'',title:r.title||j.title||'',due:r.due_date||'',quote:j.quote_num,info:j.item_info||{}}});
+    S.jobs.sort((a,b)=>String(a.due||'9999').localeCompare(String(b.due||'9999'))||String(a.no).localeCompare(String(b.no)));
+    S.err='';S.at=new Date();
+  }catch(e){S.err=(e.status===401||e.status===403)?'signin':'Could not reach the portal. Check the Wi-Fi and reload.'}
+  S.loading=false;render();
+}
+async function loadShapes(){
+  const codes=[...new Set((S.tasks[S.jobId]||[]).map(t=>t.ext))].filter(c=>c&&!(c in S.shapes));
+  if(!codes.length)return;let got=false;
+  try{for(let i=0;i<codes.length;i+=50){
+    const list=codes.slice(i,i+50).map(c=>'"'+String(c).replace(/["\\]/g,'')+'"').join(',');
+    const rows=await rest('extn_shapes?select=extn_code,w_mm,h_mm,path&extn_code=in.('+encodeURIComponent(list)+')')||[];
+    rows.forEach(r=>{if(r.path&&r.w_mm>0&&r.h_mm>0){S.shapes[r.extn_code]={d:r.path,w:+r.w_mm,h:+r.h_mm};got=true}})}}catch(e){return}
+  codes.forEach(c=>{if(!(c in S.shapes))S.shapes[c]=null});
+  if(got)document.querySelectorAll('.picslot').forEach(el=>{if(!el.firstChild)el.innerHTML=pic(el.dataset.code)});
+}
+function pic(code){
+  const p=S.shapes[code];if(!p)return '';
+  const size=76,m=Math.max(p.w,p.h)*0.06+0.5;
+  return '<svg class="xp" width="'+size+'" height="'+size+'" viewBox="'+(-m)+' '+(-m)+' '+(p.w+2*m).toFixed(2)+' '+(p.h+2*m).toFixed(2)+'" aria-hidden="true"><path d="'+p.d+'" fill="none" stroke="currentColor" stroke-width="1.8" vector-effect="non-scaling-stroke" stroke-linecap="round"/></svg>';
+}
+function loginHTML(){
+  return '<div class="top"><div class="grow"><h1>Machine and Prep</h1><div class="sub">Window Makers Factory Portal</div></div></div>'+
+    '<form class="login" id="login"><b style="font-size:1.2rem">Sign in</b>'+
+    '<label class="field">Your name<select id="lname"><option value="">Loading names…</option></select></label>'+
+    '<label class="field">Password<input type="password" id="lpwd" autocomplete="current-password"></label>'+
+    '<div class="note red" id="lerr" hidden></div><button class="btn pri" type="submit">Sign in</button></form>';
+}
+async function fillNames(){
+  try{const r=await fetch(SB+'/rest/v1/team_members?select=id,name&is_active=eq.true&order=name',{headers:{apikey:ANON,Authorization:'Bearer '+ANON}});
+    const d=await r.json();const s=$('#lname');if(!s||!Array.isArray(d))return;
+    s.innerHTML='<option value="">Choose your name</option>'+d.map(m=>'<option value="'+m.id+'">'+esc(m.name)+'</option>').join('');
+  }catch(e){}
+}
+async function doLogin(){
+  const id=$('#lname').value,pwd=$('#lpwd').value.trim(),err=$('#lerr');
+  const fail=t=>{err.textContent=t;err.hidden=false};
+  if(!id)return fail('Choose your name.');if(!pwd)return fail('Enter your password.');
+  try{
+    const r=await fetch(SB+'/rest/v1/team_members?id=eq.'+encodeURIComponent(id)+'&is_active=eq.true',{headers:{apikey:ANON,Authorization:'Bearer '+ANON}});
+    const m=(await r.json())[0];
+    if(!m)return fail('That name is not active in the portal.');
+    if(!m.login_email)return fail('No login is set up for you yet. Ask a manager.');
+    const ar=await fetch(SB+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:ANON,'Content-Type':'application/json'},body:JSON.stringify({email:m.login_email,password:pwd})});
+    const ad=await ar.json();
+    if(!ar.ok||!ad.access_token){$('#lpwd').value='';return fail('Wrong password. Try again.')}
+    localStorage.setItem('wm_session',JSON.stringify({access_token:ad.access_token,refresh_token:ad.refresh_token,expires_at:Date.now()+((ad.expires_in||3600)*1000)}));
+    localStorage.setItem('wm_user',JSON.stringify({id:m.id,name:m.name,role_level:m.role_level||'team_member',is_assessor:m.is_assessor||false,role:m.role}));
+    load();
+  }catch(e){fail('Could not sign in. Check the Wi-Fi and try again.')}
+}
+
+
+const shortDate=d=>{try{return new Date(d+'T00:00:00').toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short'})}catch(e){return''}};
+function chipsHTML(ids){
+  const st=stations(ids),all=st.reduce((a,s)=>a+s.left,0);
+  if(S.stn&&!st.some(s=>s.label===S.stn))st.push({label:S.stn,left:0,total:0});
+  return '<div class="chips"><button class="chip'+(S.stn?'':' on')+'" data-act="stn" data-v=""><b>All stations</b><span class="num">'+all+' to do</span></button>'+
+    st.map(s=>'<button class="chip'+(s.left?'':' fin')+(s.label===S.stn?' on':'')+'" data-act="stn" data-v="'+esc(s.label)+'"><b>'+esc(s.label)+'</b><span class="num">'+(s.left?s.left+' to do':'all done')+'</span></button>').join('')+'</div>';
+}
+const segHTML=()=>'<div class="seg"><button class="'+(S.show==='todo'?'on':'')+'" data-act="show" data-v="todo">Still to do</button><button class="'+(S.show==='all'?'on':'')+'" data-act="show" data-v="all">All</button></div>';
+function homeHTML(){
+  const ids=S.jobs.map(j=>j.id);
+  let h='<div class="top"><div class="grow"><h1>Machine and Prep</h1><div class="sub">'+esc(me().name||'')+' · jobs in production</div></div><button class="lnk" data-act="reload">Refresh</button><a href="machine-rules.html">Rules</a></div>';
+  if(!S.jobs.length)return h+'<div class="empty"><b>No jobs in production with a cut sheet</b>Jobs appear here once they are in production and have a cut sheet on the Saw Bench.</div>';
+  h+='<div class="bar">'+chipsHTML(ids)+'<div class="row"><b>'+(S.stn?esc(S.stn):'Every station')+'</b><span class="grow"></span>'+segHTML()+'</div></div>';
+  const cards=S.jobs.map(j=>{const c=countJob(j.id),gaps=(S.gaps[j.id]||[]).length;
+    if(!c.total&&!(gaps&&!S.stn))return '';
+    if(S.show==='todo'&&c.total&&c.done>=c.total)return '';
+    if(S.show==='todo'&&!c.total)return '';
+    return '<button class="card job'+(c.total&&c.done>=c.total?' fin':'')+'" data-act="open" data-id="'+j.id+'"><span class="jn num">'+esc(j.no||j.quote)+'</span><span class="jt">'+esc(j.title)+'</span>'+
+      '<span class="jm">'+(j.due?'<span>Due '+esc(shortDate(j.due))+'</span>':'')+'<span class="num">'+c.done+' of '+c.total+' done</span>'+(gaps?'<span class="tag amber">'+plural(gaps,'extrusion')+' with no rule</span>':'')+'</span>'+
+      '<span class="meter"><i style="width:'+(c.total?Math.round(100*c.done/c.total):0)+'%"></i></span></button>'}).join('');
+  return h+'<div class="main">'+(cards?'<div class="jobs">'+cards+'</div>':'<div class="empty"><b>Nothing to do'+(S.stn?' at '+esc(S.stn):'')+'</b>Tap All to see finished jobs, or pick another station.</div>')+'</div>';
+}
+function sizesHTML(t){
+  const ks=Object.keys(t.sizes).map(Number).sort((a,b)=>b-a);
+  return plural(t.pieces,'piece')+': '+ks.slice(0,6).map(k=>t.sizes[k]+' × '+mm(k)).join(', ')+(ks.length>6?', and '+(ks.length-6)+' more sizes':'');
+}
+function cutTag(t){
+  if(t.held)return '<span class="tag amber">Item on hold</span>';
+  if(t.cut>=t.pieces)return '<span class="tag green">Cut</span>';
+  return t.cut?'<span class="tag amber">'+t.cut+' of '+t.pieces+' cut</span>':'<span class="tag">Not cut yet</span>';
+}
+function taskCard(j,t){
+  const ops=t.ops.filter(o=>!S.stn||o.label===S.stn);
+  const vis=S.show==='todo'?ops.filter(o=>!isDone(j,t,o)||S.keep[dkey(j,t,o)]):ops;
+  if(!vis.length)return '';
+  const allDone=t.ops.every(o=>isDone(j,t,o));
+  return '<div class="card'+(allDone?' done':'')+'"><div class="chx"><span class="picslot" data-code="'+esc(t.ext)+'">'+pic(t.ext)+'</span><div class="grow"><div class="ch"><span class="code num">'+esc(t.ext)+'</span><span class="desc">'+esc(t.desc)+'</span><span class="use">'+cutTag(t)+'</span></div>'+
+    '<div class="pcs num">'+sizesHTML(t)+'</div>'+((t.rule.notes||'').trim()?'<div class="pcs" style="color:var(--amber)">Check: '+esc(t.rule.notes.trim())+'</div>':'')+'</div></div>'+
+    '<div class="ops">'+vis.map(o=>{const d=S.done[dkey(j,t,o)];
+      return '<div class="op"><div class="what"><div class="st">'+esc(o.label)+'</div>'+(o.detail?'<div class="dt">'+esc(o.detail)+'</div>':'')+(d&&d.done_by?'<div class="by">Done by '+esc(d.done_by)+'</div>':'')+'</div>'+
+        '<button class="tick'+(d?' on':'')+'" data-act="tick" data-i="'+esc(t.item)+'" data-e="'+esc(t.ext)+'" data-k="'+o.k+'" aria-pressed="'+!!d+'">'+(d?'Done ✓':'Mark done')+'</button></div>'}).join('')+'</div></div>';
+}
+S.keep={};
+function jobHTML(){
+  const j=S.jobs.find(x=>x.id===S.jobId);if(!j){S.view='home';return homeHTML()}
+  const c=countJob(j.id),tasks=S.tasks[j.id]||[],gaps=S.gaps[j.id]||[];
+  let h='<div class="top"><button class="back" data-act="home" aria-label="Back to jobs">‹</button><div class="grow"><h1>'+esc(j.no||j.quote)+' · '+esc(j.title)+'</h1><div class="sub">'+(j.due?'Due '+esc(shortDate(j.due))+' · ':'')+'Machine and Prep</div></div></div>'+
+    '<div class="bar">'+chipsHTML([j.id])+'<div class="row"><b class="num">'+c.done+' of '+c.total+' done</b><div class="meter"><i style="width:'+(c.total?Math.round(100*c.done/c.total):0)+'%"></i></div>'+segHTML()+'</div></div><div class="main">';
+  let body='',last=null;
+  tasks.forEach(t=>{const card=taskCard(j.id,t);if(!card)return;
+    if(t.item!==last){last=t.item;body+='<div class="ih">Item '+itemNo(t.item)+'<small>'+esc(t.descr)+'</small></div>'}
+    body+=card});
+  if(!body)body='<div class="empty"><b>'+(c.total?'All done'+(S.stn?' at '+esc(S.stn):''):'Nothing here'+(S.stn?' for '+esc(S.stn):''))+'</b>'+(c.total?'Tap All to change a tick.':'No piece on this job needs it.')+'</div>';
+  if(gaps.length&&!S.stn)body+='<details class="gap"><summary>'+plural(gaps.length,'extrusion')+' on this job with no rule yet</summary><p class="pcs">These are not shown above because nobody has said what happens to them. Answer them on the Rules page.</p><ul>'+
+    gaps.map(g=>'<li><span class="num">'+esc(g.series)+' · '+esc(g.ext)+'</span> '+esc(g.desc)+' <span class="pcs">(Item '+itemNo(g.item)+', '+plural(g.pieces,'piece')+')</span></li>').join('')+'</ul></details>';
+  return h+body+'</div>';
+}
+function render(){
+  const app=$('#app');
+  if(!signedIn()||S.err==='signin'){app.innerHTML=loginHTML();fillNames();return}
+  if(S.loading){app.innerHTML='<div class="top"><div class="grow"><h1>Machine and Prep</h1></div></div><div class="empty">Loading…</div>';return}
+  if(S.err){app.innerHTML='<div class="top"><div class="grow"><h1>Machine and Prep</h1></div></div><div class="main"><div class="note red">'+esc(S.err)+'</div></div>';return}
+  const y=window.scrollY;
+  app.innerHTML=S.view==='job'?jobHTML():homeHTML();
+  if(S.view==='job')loadShapes();
+  window.scrollTo(0,S.keepY?y:0);S.keepY=false;
+}
+async function tick(b){
+  const j=S.jobId,item=b.dataset.i,ext=b.dataset.e,k=b.dataset.k,key=j+'|'+item+'|'+ext+'|'+k,was=S.done[key];
+  S.keep[key]=true;S.keepY=true;
+  if(was){delete S.done[key];render();
+    try{await rest('mp_done?job_id=eq.'+j+'&item=eq.'+encodeURIComponent(item)+'&extrusion=eq.'+encodeURIComponent(ext)+'&station=eq.'+k,{method:'DELETE',headers:{Prefer:'return=minimal'}})}
+    catch(e){S.done[key]=was;S.keepY=true;render();toast('Not saved. Check the Wi-Fi.',true)}
+  }else{
+    const row={job_id:j,item:item,extrusion:ext,station:k,done_by:me().name||''};
+    S.done[key]=Object.assign({done_at:new Date().toISOString()},row);render();
+    try{await rest('mp_done?on_conflict=job_id,item,extrusion,station',{method:'POST',body:JSON.stringify(row),headers:{Prefer:'resolution=ignore-duplicates,return=minimal'}})}
+    catch(e){delete S.done[key];S.keepY=true;render();toast('Not saved. Check the Wi-Fi.',true)}
+  }
+}
+document.addEventListener('click',function(ev){
+  const b=ev.target.closest('[data-act]');if(!b)return;
+  const a=b.dataset.act,v=b.dataset.v;
+  if(a==='stn'){S.stn=v;S.keep={};try{localStorage.setItem('wm_mp_station',v)}catch(e){}render()}
+  else if(a==='show'){S.show=v;S.keep={};render()}
+  else if(a==='open'){S.jobId=+b.dataset.id;S.view='job';S.keep={};render()}
+  else if(a==='home'){S.view='home';S.keep={};load(true)}
+  else if(a==='reload'){load()}
+  else if(a==='tick'){tick(b)}
+});
+document.addEventListener('submit',function(ev){if(ev.target.id==='login'){ev.preventDefault();doLogin()}});
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&signedIn()&&S.view==='home'&&S.at&&Date.now()-S.at>120000)load(true)});
+if(signedIn())load();else render();
+</script>
+</body></html>
