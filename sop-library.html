@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SOP Library — Window Makers</title>
+<!--
+  SOP Library (7 Dec 2026). Shown inside the portal's SOP Library page in a frame, and can be opened on its own.
+  - The SOP text lives in sops.json (written by the SOP build kit: export_portal.py). Edit the SOPs there, not here.
+  - Photos: each step can have one photo. Supervisors and above take it on the tablet from the photo box in the SOP,
+    or from "Photo round", which lists every photo still to take. Photos are saved in the existing delivery-photos
+    storage bucket under sop/<PHOTO-ID>.jpg (signed-in staff can write, anyone can read), so no database change.
+  - Same sign-in as the portal (wm_session / wm_user in localStorage).
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caladea:wght@400;700&family=Carlito:wght@400;700&display=swap">
+<style>
+:root{
+  --bone:#F2EEE3; --ironbark:#29261F; --eucalypt:#5F6E52; --eucalypt-dark:#48543d; --eucalypt-soft:#9FA890;
+  --forest:#2D3A30; --sandstone:#C7BDA9; --clay:#A8694B; --greybrown:#6b6655; --line:#ddd6c4; --text:#353127; --rose:#be123c;
+  --sans:Carlito,Calibri,system-ui,-apple-system,"Segoe UI",sans-serif; --serif:Caladea,Cambria,Georgia,serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bone);color:var(--text);font-family:var(--sans);font-size:17px;line-height:1.45;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--eucalypt);outline-offset:2px}
+#app{max-width:980px;margin:0 auto;padding:14px 14px 60px}
+.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.bar .grow{flex:1}
+h1.pg{font-family:var(--serif);font-weight:400;font-size:30px;margin:0;color:var(--ironbark)}
+.sub{color:var(--greybrown);font-size:15px}
+.btn{min-height:48px;padding:10px 16px;border:1px solid var(--sandstone);background:#fff;font-weight:700;display:inline-flex;align-items:center;gap:8px}
+.btn.pri{background:var(--eucalypt);border-color:var(--eucalypt);color:var(--bone)}
+.btn.pri:active{background:var(--eucalypt-dark)}
+.btn.sm{min-height:40px;padding:6px 12px;font-size:15px}
+.btn[disabled]{opacity:.5;cursor:default}
+input.search{width:100%;min-height:48px;padding:10px 14px;border:1px solid var(--sandstone);background:#fff;font:inherit;margin-bottom:8px}
+.grp-h{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--eucalypt);margin:18px 0 6px}
+.card{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit;background:#fff;border:1px solid var(--line);border-left:4px solid var(--eucalypt);padding:12px 14px;margin-bottom:6px;min-height:64px}
+.card .code{font-weight:700;font-size:13px;color:var(--eucalypt);white-space:nowrap;min-width:92px}
+.card .body{flex:1;min-width:0}
+.card .ti{display:block;font-family:var(--serif);font-weight:700;font-size:18px;color:var(--ironbark)}
+.card .meta{display:block;font-size:13px;color:var(--greybrown)}
+.pill{display:inline-block;border-radius:999px;padding:1px 10px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.pill.todo{background:#f3e2d8;color:#7c4832}.pill.done{background:#e2e7db;color:#3a4432}.pill.pass{background:#e2e7db;color:#3a4432}.pill.fail{background:#fde4e8;color:var(--rose)}
+.msg{border-left:3px solid var(--clay);background:#faf3ef;padding:10px 14px;margin:10px 0;font-size:15px}
+.msg.ok{border-color:var(--eucalypt);background:#fff}
+.prog{height:8px;background:#fff;border:1px solid var(--line);margin:6px 0 14px}.prog i{display:block;height:100%;background:var(--eucalypt)}
+
+/* SOP document */
+.doc{background:#fff;border:1px solid var(--line);padding:18px}
+.mast{background:var(--bone);border-top:3px solid var(--eucalypt);border-bottom:1px solid var(--sandstone);padding:12px 14px;display:flex;align-items:center;gap:14px}
+.mast .k{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--eucalypt);font-weight:700}
+.mast h1{font-family:var(--serif);font-weight:400;font-size:28px;line-height:1.15;margin:0;color:var(--ironbark)}
+.mast .badge{margin-left:auto;background:var(--eucalypt);color:var(--bone);font-weight:700;font-size:14px;padding:6px 12px;white-space:nowrap}
+table.ctl{width:100%;border-collapse:collapse;margin:10px 0 4px;font-size:14px}
+table.ctl td{border:1px solid var(--line);padding:5px 8px;vertical-align:top}
+table.ctl td.l{background:var(--bone);color:var(--greybrown);font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:11px;white-space:nowrap}
+h2.sec{font-family:var(--serif);font-weight:400;color:var(--ironbark);font-size:22px;margin:22px 0 6px;padding-bottom:4px;border-bottom:1px solid var(--sandstone)}
+h2.sec .n{display:inline-block;font-family:var(--sans);background:var(--eucalypt);color:var(--bone);font-size:14px;font-weight:700;padding:1px 9px;margin-right:9px;vertical-align:3px}
+h3.grp{font-family:var(--serif);font-weight:700;font-size:18px;color:var(--forest);margin:16px 0 4px}
+.doc p{margin:6px 0}.doc ul,.doc ol{margin:6px 0;padding-left:22px}.doc li{margin:3px 0}
+table.data{width:100%;border-collapse:collapse;margin:6px 0;font-size:15px}
+table.data th{background:var(--forest);color:var(--bone);text-align:left;padding:6px 8px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;border:1px solid var(--forest)}
+table.data td{border:1px solid var(--line);padding:6px 8px;vertical-align:top}
+table.data tr:nth-child(even) td{background:#faf8f2}
+.tw{overflow-x:auto}
+.note{border-left:3px solid var(--eucalypt);background:var(--bone);padding:8px 12px;margin:8px 0;font-size:15.5px}
+.warn{border-left:3px solid var(--clay);background:#faf3ef;padding:8px 12px;margin:8px 0;font-size:15.5px}
+.warn .tag,.check .tag{color:var(--clay);font-weight:700;letter-spacing:.04em}.note .tag{color:var(--eucalypt);font-weight:700;letter-spacing:.04em}
+.check{border:1px dashed var(--clay);padding:8px 12px;margin:8px 0;font-size:15px;color:#653a29}
+.step{border:1px solid var(--line);padding:10px 12px;margin:10px 0}
+.step-h{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding-bottom:5px;margin-bottom:6px}
+.chip{background:var(--eucalypt);color:var(--bone);font-weight:700;padding:1px 9px;min-width:28px;text-align:center}
+.step-t{font-family:var(--serif);font-weight:700;font-size:19px;color:var(--ironbark);flex:1}
+.resp{font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--greybrown);font-weight:700;text-align:right}
+.step-b{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:720px){.step-b.has-pic{grid-template-columns:1.6fr 1fr}.step-b.has-pic.wide{grid-template-columns:1fr}}
+.portal{background:var(--bone);border-left:3px solid var(--forest);padding:6px 10px;margin:6px 0 2px;font-size:15.5px}
+.portal .pt{font-size:11.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--forest)}
+.ui{font-weight:700;color:var(--ironbark)}
+
+/* photo box */
+.ph{border:1px dashed var(--sandstone);background:#faf8f2;padding:12px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:150px}
+.ph .tg{font-size:11.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--eucalypt)}
+.ph .cp{font-size:14.5px;color:var(--greybrown)}
+.ph .id{font-size:12px;color:#a49b87;font-family:ui-monospace,Menlo,Consolas,monospace}
+.ph .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.ph.has{border-style:solid;border-color:var(--line);background:#fff;padding:6px}
+.ph.has img{width:100%;max-height:420px;object-fit:contain;display:block;background:#faf8f2}
+.ph .err{color:var(--rose);font-size:14px;font-weight:700}
+.ph.busy{opacity:.6;pointer-events:none}
+
+/* photo round */
+.shot{display:grid;grid-template-columns:1fr;gap:10px;background:#fff;border:1px solid var(--line);padding:10px 12px;margin-bottom:8px}
+@media(min-width:720px){.shot{grid-template-columns:1.2fr 1fr}}
+.shot .st{font-weight:700;color:var(--ironbark)}
+.flow{background:#fff;border:1px solid var(--line);padding:10px;overflow-x:auto}.flow svg{min-width:760px;width:100%;height:auto;display:block}
+
+@media print{
+  body{background:#fff;font-size:11pt}#app{max-width:none;padding:0}.noprint{display:none!important}
+  .doc{border:0;padding:0}.step,.shot,table.data tr{break-inside:avoid}.ph .row{display:none}
+}
+</style>
+</head>
+<body>
+<div id="app"><p class="sub">Loading the SOP library…</p></div>
+<input type="file" id="cam" accept="image/*" capture="environment" hidden>
+<input type="file" id="pick" accept="image/*" hidden>
+<script>
+const SB='https://souwlbqovhhmjrfpxunv.supabase.co';
+const ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNvdXdsYnFvdmhobWpyZnB4dW52Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg0NDMyMjksImV4cCI6MjA5NDAxOTIyOX0.Oo31KVEnbAUwJFwK54TEspRAOI6yLCmFGJxcqcIKhHY';
+const BUCKET='delivery-photos', FOLDER='sop';
+const readSess=()=>{try{return JSON.parse(localStorage.getItem('wm_session')||'null')}catch(e){return null}};
+const token=()=>{const s=readSess();return s&&s.access_token?s.access_token:ANON};
+const signedIn=()=>token()!==ANON;
+const me=()=>{try{return JSON.parse(localStorage.getItem('wm_user')||'null')||{}}catch(e){return{}}};
+// Supervisors and above add or replace photos. Managers and admins can also remove one.
+const canShoot=()=>signedIn()&&['admin','manager','supervisor'].indexOf(me().role_level)>=0;
+const canRemove=()=>signedIn()&&['admin','manager'].indexOf(me().role_level)>=0;
+async function refreshSession(){
+  const s=readSess();if(!s||!s.refresh_token)return false;
+  try{
+    const r=await fetch(SB+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:ANON,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:s.refresh_token})});
+    const d=await r.json();if(!r.ok||!d.access_token)return false;
+    localStorage.setItem('wm_session',JSON.stringify({access_token:d.access_token,refresh_token:d.refresh_token,expires_at:Date.now()+((d.expires_in||3600)*1000)}));
+    return true;
+  }catch(e){return false}
+}
+// Storage call that retries once after refreshing an expired sign-in.
+async function store(path,opt,retry){
+  opt=opt||{};
+  const r=await fetch(SB+'/storage/v1/'+path,Object.assign({},opt,{headers:Object.assign({apikey:ANON,Authorization:'Bearer '+token()},opt.headers||{})}));
+  if((r.status===401||r.status===403||r.status===400)&&retry!==false&&signedIn()){
+    let expired=r.status===401;
+    if(!expired){try{const d=await r.clone().json();expired=/jwt|expired|token/i.test(JSON.stringify(d))}catch(e){}}
+    if(expired&&await refreshSession())return store(path,opt,false);
+  }
+  return r;
+}
+
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $=id=>document.getElementById(id);
+const app=$('app');
+let DATA=null;          // sops.json
+let PHOTOS={};          // photo id -> version stamp (present = a photo is saved)
+let SHOTS=[];           // every photo slot: {id,cap,wide,sop,step,stepNo}
+let roundAll=false;     // photo round: show every slot, or only those still to take
+
+function el(html){const t=document.createElement('template');t.innerHTML=html.trim();return t.content.firstElementChild}
+const photoUrl=id=>SB+'/storage/v1/object/public/'+BUCKET+'/'+FOLDER+'/'+encodeURIComponent(id)+'.jpg?v='+encodeURIComponent(PHOTOS[id]||'');
+const taken=()=>SHOTS.filter(s=>PHOTOS[s.id]).length;
+const sopTaken=d=>{const a=SHOTS.filter(s=>s.sop===d.short);return [a.filter(s=>PHOTOS[s.id]).length,a.length]};
+
+async function loadPhotos(){
+  const map={};
+  try{
+    for(let off=0;off<2000;off+=500){
+      const r=await store('object/list/'+BUCKET,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prefix:FOLDER,limit:500,offset:off,sortBy:{column:'name',order:'asc'}})});
+      if(!r.ok)break;
+      const rows=await r.json();
+      rows.forEach(o=>{const m=/^(.+)\.jpg$/i.exec(o.name||'');if(m)map[m[1]]=o.updated_at||o.created_at||'1'});
+      if(rows.length<500)break;
+    }
+  }catch(e){}
+  PHOTOS=map;
+}
+
+// ---------- taking a photo ----------
+let pending=null; // {id, box}
+function ask(id,box,useCamera){pending={id:id,box:box};const i=$(useCamera?'cam':'pick');i.value='';i.click()}
+['cam','pick'].forEach(k=>$(k).addEventListener('change',function(){const f=this.files&&this.files[0];if(f&&pending)save(pending.id,pending.box,f)}));
+
+// Shrink to 1800 px on the long edge and save as JPEG, so a 12 MP tablet photo uploads quickly on factory Wi-Fi.
+function shrink(file){
+  return new Promise(function(res,rej){
+    const u=URL.createObjectURL(file),img=new Image();
+    img.onload=function(){
+      const k=Math.min(1,1800/Math.max(img.naturalWidth,img.naturalHeight));
+      const c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);
+      const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);
+      URL.revokeObjectURL(u);
+      c.toBlob(b=>b?res(b):rej(new Error('Could not read that picture.')),'image/jpeg',0.86);
+    };
+    img.onerror=function(){URL.revokeObjectURL(u);rej(new Error('Could not read that picture. Try taking it again.'))};
+    img.src=u;
+  });
+}
+async function save(id,box,file){
+  box.classList.add('busy');const note=box.querySelector('.err');if(note)note.textContent='Saving…';
+  try{
+    const blob=await shrink(file);
+    const r=await store('object/'+BUCKET+'/'+FOLDER+'/'+encodeURIComponent(id)+'.jpg',{method:'POST',headers:{'Content-Type':'image/jpeg','x-upsert':'true','cache-control':'max-age=60'},body:blob});
+    if(!r.ok){let m='';try{m=(await r.json()).message||''}catch(e){}
+      throw new Error(r.status===401||r.status===403?'Sign in to the portal again, then retry.':(m||'The photo did not save (error '+r.status+'). Check the Wi-Fi and try again.'))}
+    PHOTOS[id]=String(Date.now());
+    refreshBoxes(id);
+  }catch(e){
+    box.classList.remove('busy');
+    let n=box.querySelector('.err');if(!n){n=el('<div class="err"></div>');box.appendChild(n)}
+    n.textContent=e.message||'The photo did not save. Try again.';
+  }
+}
+async function removePhoto(id){
+  if(!confirm('Remove this photo from the SOP?'))return;
+  const r=await store('object/'+BUCKET+'/'+FOLDER+'/'+encodeURIComponent(id)+'.jpg',{method:'DELETE'});
+  if(r.ok){delete PHOTOS[id];refreshBoxes(id)}else alert('Could not remove the photo. Try again.');
+}
+// Redraw every box for this photo in place, so the page does not jump.
+function refreshBoxes(id){
+  const s=SHOTS.find(x=>x.id===id);
+  document.querySelectorAll('[data-ph="'+id+'"]').forEach(function(old){old.replaceWith(photoBox(s))});
+  document.querySelectorAll('[data-count]').forEach(function(n){n.textContent=taken()+' of '+SHOTS.length});
+  const bar=document.querySelector('.prog i');if(bar)bar.style.width=(SHOTS.length?100*taken()/SHOTS.length:0)+'%';
+}
+function photoBox(s){
+  const has=!!PHOTOS[s.id];
+  const box=el('<div class="ph'+(has?' has':'')+'" data-ph="'+esc(s.id)+'"></div>');
+  if(has){
+    const a=el('<a target="_blank" rel="noopener" title="Open the full photo"></a>');a.href=photoUrl(s.id);
+    const img=el('<img alt="" loading="lazy">');img.src=photoUrl(s.id);img.alt=s.cap;
+    a.appendChild(img);box.appendChild(a);
+    box.appendChild(el('<div class="cp">'+esc(s.cap)+'</div>'));
+  }else{
+    box.appendChild(el('<div class="tg">Photo to add</div>'));
+    box.appendChild(el('<div class="cp">'+esc(s.cap)+'</div>'));
+    box.appendChild(el('<div class="id">'+esc(s.id)+'</div>'));
+  }
+  if(canShoot()){
+    const row=el('<div class="row noprint"></div>');
+    const b1=el('<button class="btn '+(has?'sm':'pri')+'" type="button">'+(has?'Retake':'Take photo')+'</button>');
+    b1.onclick=function(){ask(s.id,box,true)};row.appendChild(b1);
+    const b2=el('<button class="btn sm" type="button">Choose a picture</button>');
+    b2.onclick=function(){ask(s.id,box,false)};row.appendChild(b2);
+    if(has&&canRemove()){const b3=el('<button class="btn sm" type="button">Remove</button>');b3.onclick=function(){removePhoto(s.id)};row.appendChild(b3)}
+    box.appendChild(row);
+  }
+  return box;
+}
+
+// ---------- pages ----------
+function go(hash){if(location.hash!==hash)location.hash=hash;else route()}
+function route(){
+  const h=decodeURIComponent((location.hash||'').replace(/^#/,''));
+  window.scrollTo(0,0);
+  if(h==='round')return pgRound();
+  if(h==='flow')return pgFlow();
+  const d=DATA.sops.find(x=>x.short===h||x.code===h);
+  if(d)return pgSop(d);
+  pgHome();
+}
+function signNote(){
+  if(canShoot())return '';
+  return '<div class="msg noprint">'+(signedIn()?'Photos are added by supervisors and above. You can read every SOP here.':'To add photos, sign in to the Factory Portal first, then open the SOP Library from the menu.')+'</div>';
+}
+function pgHome(){
+  app.innerHTML='';
+  app.appendChild(el('<div class="bar"><div class="grow"><h1 class="pg">SOP Library</h1><div class="sub">Standard operating procedures for the factory and office. All are drafts for review.</div></div></div>'));
+  const bar=el('<div class="bar noprint"></div>');
+  const b1=el('<button class="btn pri" type="button">Photo round &nbsp;<span data-count>'+taken()+' of '+SHOTS.length+'</span></button>');b1.onclick=()=>go('#round');
+  const b2=el('<button class="btn" type="button">Process flow chart</button>');b2.onclick=()=>go('#flow');
+  bar.appendChild(b1);bar.appendChild(b2);app.appendChild(bar);
+  const q=el('<input class="search noprint" type="search" placeholder="Search SOPs by name, number or area">');app.appendChild(q);
+  const list=el('<div></div>');app.appendChild(list);
+  function draw(){
+    list.innerHTML='';const t=q.value.trim().toLowerCase();let last='',n=0;
+    DATA.sops.forEach(function(d){
+      if(t&&(d.code+' '+d.title+' '+d.area+' '+d.group+' '+d.portal).toLowerCase().indexOf(t)<0)return;
+      if(d.group!==last){last=d.group;list.appendChild(el('<div class="grp-h">'+esc(d.group)+'</div>'))}
+      const c=sopTaken(d);n++;
+      const card=el('<a class="card" href="#'+esc(d.short)+'"><span class="code">'+esc(d.code)+'</span><span class="body"><span class="ti">'+esc(d.title)+'</span><span class="meta">Rev '+esc(d.rev)+' · '+esc(d.area)+' · Portal: '+esc(d.portal)+'</span></span>'+
+        (c[1]?'<span class="pill '+(c[0]===c[1]?'done':'todo')+'">'+c[0]+' of '+c[1]+' photos</span>':'')+'</a>');
+      list.appendChild(card);
+    });
+    if(!n)list.appendChild(el('<p class="sub">No SOP matches that search.</p>'));
+  }
+  q.oninput=draw;draw();
+}
+function back(){const b=el('<button class="btn sm noprint" type="button">‹ All SOPs</button>');b.onclick=()=>go('#');return b}
+function tbl(head,rows,w){
+  return '<div class="tw"><table class="data"><tr>'+head.map((h,i)=>'<th'+(w&&w[i]?' style="width:'+w[i]+'"':'')+'>'+h+'</th>').join('')+'</tr>'+
+    rows.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</table></div>';
+}
+function pgSop(d){
+  app.innerHTML='';
+  const bar=el('<div class="bar noprint"></div>');bar.appendChild(back());bar.appendChild(el('<span class="grow"></span>'));
+  const c=sopTaken(d);if(c[1])bar.appendChild(el('<span class="pill '+(c[0]===c[1]?'done':'todo')+'" id="sopcount">'+c[1]+' photo boxes</span>'));
+  const pr=el('<button class="btn sm" type="button">Print</button>');pr.onclick=()=>window.print();bar.appendChild(pr);app.appendChild(bar);
+  if(c[1])app.insertAdjacentHTML('beforeend',signNote());
+  const doc=el('<div class="doc"></div>');app.appendChild(doc);
+  let n=0;const sec=t=>'<h2 class="sec"><span class="n">'+(++n)+'</span>'+t+'</h2>';
+  let H='<div class="mast"><div><div class="k">Standard Operating Procedure</div><h1>'+esc(d.title)+'</h1></div><span class="badge">'+esc(d.code)+'</span></div>'+
+    '<div class="tw"><table class="ctl"><tr><td class="l">Revision</td><td>'+esc(d.rev)+'</td><td class="l">Status</td><td>'+esc(d.status)+'</td><td class="l">Effective</td><td>'+esc(d.effective)+'</td></tr>'+
+    '<tr><td class="l">Area</td><td>'+d.area+'</td><td class="l">Owner</td><td>'+d.owner+'</td><td class="l">Next review</td><td>'+esc(d.review)+'</td></tr>'+
+    '<tr><td class="l">Parent</td><td>'+esc(d.parent)+'</td><td class="l">Portal</td><td colspan="3">'+esc(d.portal)+'</td></tr></table></div>';
+  H+=sec('Purpose')+'<p>'+d.purpose+'</p>'+sec('Scope')+'<p>'+d.scope+'</p>';
+  H+=sec('Responsibilities')+tbl(['Role','Responsibility'],d.resp,['28%','']);
+  if(d.materials.length)H+=sec('Materials, tools and references')+'<ul>'+d.materials.map(x=>'<li>'+x+'</li>').join('')+'</ul>';
+  if(d.safety_lead)H+=sec('Safety')+'<div class="warn"><span class="tag">SAFETY</span> &nbsp;'+d.safety_lead+'</div>'+(d.safety.length?'<ul>'+d.safety.map(x=>'<li>'+x+'</li>').join('')+'</ul>':'');
+  d.pre.forEach(p=>{H+=sec(p[0])+'<div class="tw">'+p[1]+'</div>'});
+  H+=sec(esc(d.proc_title))+(d.proc_intro?'<p>'+d.proc_intro+'</p>':'')+'<div id="steps"></div>';
+  doc.innerHTML=H;
+  const steps=doc.querySelector('#steps');
+  d.steps.forEach(function(st,i){
+    if(st.group)steps.appendChild(el('<h3 class="grp">'+st.group+'</h3>'));
+    const s=el('<div class="step"><div class="step-h"><span class="chip">'+(i+1)+'</span><span class="step-t">'+st.t+'</span><span class="resp">'+st.r+'</span></div></div>');
+    const body=el('<div class="step-b'+(st.photo?' has-pic'+(st.photo.wide?' wide':''):'')+'"></div>');
+    let T='<div><p>'+st.x+'</p>';
+    if(st.portal)T+='<div class="portal"><div class="pt">'+st.ptag+'</div><ol>'+st.portal.map(x=>'<li>'+x+'</li>').join('')+'</ol></div>';
+    if(st.warn)T+='<div class="warn">'+st.warn+'</div>';
+    body.appendChild(el(T+'</div>'));
+    if(st.photo)body.appendChild(photoBox(SHOTS.find(x=>x.id===st.photo.id)));
+    s.appendChild(body);steps.appendChild(s);
+  });
+  let T='';
+  if(d.note)T+='<div class="note">'+d.note+'</div>';
+  d.post.forEach(p=>{T+=sec(p[0])+p[1]});
+  if(d.confirm.length)T+=sec('To confirm before approval')+'<div class="check"><span class="tag">DRAFT CHECK</span> &nbsp;These points were assumed when drafting and need a yes or no from the owner before this SOP is approved.<ul>'+d.confirm.map(x=>'<li>'+x+'</li>').join('')+'</ul></div>';
+  T+=sec('Records')+tbl(['Record','Where held','Retention'],d.records,['36%','','22%']);
+  T+=sec('Revision history')+tbl(['Rev','Date','Description','Author'],d.history,['9%','17%','','17%']);
+  doc.insertAdjacentHTML('beforeend',T);
+}
+function pgFlow(){
+  app.innerHTML='';
+  const bar=el('<div class="bar noprint"></div>');bar.appendChild(back());bar.appendChild(el('<span class="grow"></span>'));
+  const pr=el('<button class="btn sm" type="button">Print</button>');pr.onclick=()=>window.print();bar.appendChild(pr);app.appendChild(bar);
+  app.appendChild(el('<h1 class="pg" style="margin-bottom:10px">Window &amp; Door Manufacturing Process</h1>'));
+  app.appendChild(el('<div class="flow">'+DATA.flow_svg+'</div>'));
+}
+function pgRound(){
+  app.innerHTML='';
+  const bar=el('<div class="bar noprint"></div>');bar.appendChild(back());app.appendChild(bar);
+  app.appendChild(el('<div><h1 class="pg">Photo round</h1><div class="sub">Walk the factory and take each photo. <b data-count>'+taken()+' of '+SHOTS.length+'</b> taken. Each one drops straight into its SOP.</div></div>'));
+  app.appendChild(el('<div class="prog"><i style="width:'+(SHOTS.length?100*taken()/SHOTS.length:0)+'%"></i></div>'));
+  app.insertAdjacentHTML('beforeend',signNote());
+  app.appendChild(el('<div class="msg ok">Landscape, good light, subject filling the frame. Show correct PPE. Keep client names, addresses and prices out of shot. For a screen, take a screenshot and use <b>Choose a picture</b>.</div>'));
+  const tg=el('<div class="bar noprint"></div>');
+  const bA=el('<button class="btn sm" type="button"></button>'),bB=el('<button class="btn sm" type="button"></button>');
+  tg.appendChild(bA);tg.appendChild(bB);app.appendChild(tg);
+  if(canRemove()){ // managers: save every photo to this computer, named ready for the PDF build
+    const dl=el('<button class="btn sm" type="button">Download all photos</button>');
+    dl.onclick=async function(){
+      dl.disabled=true;
+      for(const s of SHOTS){ if(!PHOTOS[s.id])continue;
+        try{const b=await (await fetch(photoUrl(s.id))).blob();const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=s.id+'.jpg';document.body.appendChild(a);a.click();a.remove();await new Promise(r=>setTimeout(r,350));}catch(e){}
+      }
+      dl.disabled=false;
+    };
+    tg.appendChild(el('<span class="grow"></span>'));tg.appendChild(dl);
+  }
+  const list=el('<div></div>');app.appendChild(list);
+  function draw(){
+    bA.textContent='Still to take';bB.textContent='Every photo';
+    bA.className='btn sm'+(roundAll?'':' pri');bB.className='btn sm'+(roundAll?' pri':'');
+    list.innerHTML='';let last='',n=0;
+    SHOTS.forEach(function(s){
+      if(!roundAll&&PHOTOS[s.id])return;n++;
+      if(s.sop!==last){last=s.sop;const d=DATA.sops.find(x=>x.short===s.sop);
+        const hd=el('<div class="grp-h"></div>');hd.textContent=d.code+'  ·  '+d.title;list.appendChild(hd)}
+      const row=el('<div class="shot"><div><div class="st">Step '+s.stepNo+'. '+s.step+'</div><div class="sub" style="font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px">'+esc(s.id)+'</div></div></div>');
+      row.appendChild(photoBox(s));list.appendChild(row);
+    });
+    if(!n)list.appendChild(el('<div class="msg ok"><b>Every photo is taken.</b> Tell Claude the photo round is done and the SOP PDFs can be rebuilt.</div>'));
+  }
+  bA.onclick=function(){roundAll=false;draw()};bB.onclick=function(){roundAll=true;draw()};draw();
+}
+
+(async function start(){
+  try{
+    const r=await fetch('sops.json',{cache:'no-cache'});if(!r.ok)throw new Error('HTTP '+r.status);
+    DATA=await r.json();
+  }catch(e){app.innerHTML='<div class="msg">The SOP library could not load. Check the Wi-Fi and refresh the page.</div>';return}
+  DATA.sops.forEach(function(d){d.steps.forEach(function(st,i){if(st.photo)SHOTS.push({id:st.photo.id,cap:st.photo.cap,wide:!!st.photo.wide,sop:d.short,step:st.t,stepNo:i+1})})});
+  await loadPhotos();
+  window.addEventListener('hashchange',route);
+  route();
+})();
+</script>
+</body>
+</html>
