@@ -138,6 +138,12 @@ details.gap li{margin:6px 0 6px 18px;font-weight:600}
 .rw.on .bx{background:var(--green);border-color:var(--green)}
 .rw.part .bx{background:var(--amber-soft);border-color:var(--amber);color:var(--amber);font-size:.8rem}
 .rw.on .c,.rw.on .d,.rw.on .q{color:var(--muted)}
+.tpl{color:var(--fg)}
+.tpl details{display:inline-block;margin-left:8px;color:var(--muted)}
+.tpl summary{cursor:pointer;min-height:32px;display:inline-flex;align-items:center;font-weight:700}
+.tpl ul{margin:4px 0 4px 18px;font-weight:600}
+.rw .d small{display:block;color:var(--muted);font-weight:600;font-size:.85rem}
+.ch .tag{margin-left:auto}
 </style>
 </head>
 <body>
@@ -202,7 +208,7 @@ const STEPNAME={machine:'Punch and machine',prep:'Prep'};
 // Which section builds each product series. A first guess, waiting on Ben to confirm.
 const SECTIONS=[['Windows',['504','514','516','517','525','602','613','616']],['Doors',['542','548','549','618','624','704','704B']],['Commercial framing',['400','411','424']]];
 const secOf=series=>{const s=SECTIONS.find(x=>x[1].includes(series));return s?s[0]:'Other'};
-const S={view:'home',jobId:null,sec:'',step:'machine',lay:'A',show:'todo',jobs:[],tasks:{},gaps:{},rules:{},done:{},shapes:{},loading:true,err:'',at:null,keep:{}};
+const S={view:'home',jobId:null,sec:'',step:'machine',lay:'A',show:'todo',jobs:[],tasks:{},gaps:{},rules:{},done:{},shapes:{},tpl:{},loading:true,err:'',at:null,keep:{}};
 try{S.sec=localStorage.getItem('wm_mp_section')||'';S.lay=localStorage.getItem('wm_mp_layout')==='C'?'C':'A'}catch(e){}
 const seriesOf=d=>{const m=/^\s*(\d{3}[A-Z]?)\b/.exec(d||'');return m?m[1]:''};
 const itemNo=it=>{const m=/(\d+)$/.exec(it||'');return m?+m[1]:1e9};
@@ -218,7 +224,30 @@ function opsOf(r){
   if((r.prep_other||'').trim())o.push({k:'other',label:'Other prep',detail:r.prep_other.trim()});
   return o;
 }
-function buildJob(job,bars){
+// CNC work comes from vQuote's own machining list where a quote has one (table vquote_milling). Ben, 8 Dec:
+// the CNC is mainly for locks, plus a few hole jobs with no punch; the punches do the rest. So only vQuote
+// operations that read as lock, keeper, hinge or handle work are listed as CNC.
+const CNCWORK=/lock|keeper|hinge|handle|\bpull\b|cylinder|strike|bolt|latch|mortice/i;
+const handKind=h=>{h=(h||'').toUpperCase().replace(/[^A-Z]/g,'');if(!/^[XFSO]{2,8}$/.test(h))return '';return /^F.*F$/.test(h)?(h.length===3?'FXF':'FXXF'):h[0]==='F'?'FX':h.slice(-1)==='F'?'XF':''};
+// The Lotti template piece that best fits: same extrusion, then the kind of work, the lock brand, the hand and the side.
+function tplFor(ext,opDescr,opt,piecePos){
+  const base=(String(ext||'').match(/^\d{5}/)||[''])[0],c=S.tpl[base]||[];if(!c.length)return null;
+  const od=(opDescr||'').toLowerCase(),lt=((opt&&opt.lock_type)||'').toLowerCase(),hk=handKind(opt&&opt.hand_code),pp=(piecePos||'').toLowerCase();
+  const kind=/keeper/.test(od)?'keeper':/hinge/.test(od)?'hinge':/lock|cylinder|mortice|latch/.test(od)?'lock':/handle|pull/.test(od)?'handle':'';
+  const words=['ando','miro','icon','lockwood','lockton','iseo','electric','recess','finger','d pull','dead','lever'];
+  const sc=c.map((p,i)=>{const d=(p.descr||'').toLowerCase();let n=0;
+    if(kind&&d.includes(kind))n+=4;
+    if(kind==='lock'&&/keeper|hinge/.test(d))n-=3;
+    if(kind==='keeper'&&!/keeper/.test(d))n-=2;
+    words.forEach(w=>{if(lt.includes(w)&&d.includes(w))n+=2});
+    if(hk&&(p.descr||'').toUpperCase().split(/[^A-Z]+/).includes(hk))n+=3;
+    const left=/left|\blh\b/.test(d),right=/right|\brh\b/.test(d);
+    if(/left/.test(pp)){if(left)n+=1;if(right)n-=1}
+    if(/right/.test(pp)){if(right)n+=1;if(left)n-=1}
+    return{p:p,n:n,i:i}}).sort((a,b)=>b.n-a.n||a.i-b.i);
+  return{best:sc[0].n>0?sc[0].p:null,all:c};
+}
+function buildJob(job,bars,mill,opts){
   const by={},info=job.item_info||{},held=new Set(job.held_items||[]);
   bars.forEach(b=>{const dn=new Set(b.done_cuts||[]);(b.cuts||[]).forEach((c,i)=>{
     if(!c||!c.item)return;
@@ -226,7 +255,7 @@ function buildJob(job,bars){
     const t=by[key]||(by[key]={item:c.item,ext:b.extrusion,desc:b.description||'',pieces:0,cut:0,sizes:{}});
     t.pieces+=q;if(dn.has(i))t.cut+=q;t.sizes[c.size]=(t.sizes[c.size]||0)+q;
   })});
-  const tasks=[],gaps=[];
+  const tasks=[],gaps=[],vqItems={};(mill||[]).forEach(m=>{vqItems[m.pos]=1});
   Object.keys(by).forEach(k=>{
     const t=by[k];t.descr=info[t.item]||'';t.series=seriesOf(t.descr);t.held=held.has(t.item);
     if(!t.series)return;                                   // angles, delivery lines: not a window or door
@@ -234,7 +263,21 @@ function buildJob(job,bars){
     const r=S.rules[t.series+'|'+t.ext];
     if(!answered(r)){gaps.push(t);return}
     t.ops=opsOf(r);
+    // where vQuote lists this item's machining, its lock work replaces any lock-type CNC answer from the rules page
+    if(vqItems[itemNo(t.item)])t.ops=t.ops.filter(o=>!(o.k==='cnc'&&CNCWORK.test(o.detail||'lock')));
     if(t.ops.length)tasks.push(t);
+  });
+  const g={};
+  (mill||[]).filter(m=>CNCWORK.test(m.op_descr||'')).forEach(m=>{
+    const item=job.quote_num+'/'+m.pos,op=(m.op_descr||'').replace(/\s*\(X\)\s*$/i,''),k=item+'|'+(m.extrusion||'')+'|'+(m.piece_pos||'')+'|'+op;
+    const v=g[k]||(g[k]={item:item,pos:m.pos,ext:m.extrusion||'',pp:m.piece_pos||'',op:op,xs:[]});
+    if(m.x_mm!=null&&+m.x_mm>0&&!v.xs.includes(+m.x_mm))v.xs.push(+m.x_mm);
+  });
+  Object.keys(g).forEach(k=>{
+    const v=g[k],b=by[v.item+'|'+v.ext],o=(opts||{})[v.pos]||null,descr=info[v.item]||'',series=seriesOf(descr);
+    const detail=v.op+(v.pp?' · '+v.pp:'')+(v.xs.length?' · at '+v.xs.sort((a,c)=>a-c).map(x=>mm(Math.round(x))).join(' and ')+' mm':'');
+    tasks.push({item:v.item,ext:(v.ext||'?')+'@'+v.pp,extShow:v.ext,desc:(b&&b.desc)||'',pieces:1,cut:b&&b.cut>=b.pieces?1:0,sizes:{},descr:descr,series:series,sec:series?secOf(series):'Other',
+      held:held.has(v.item),vq:true,lock:o&&o.lock_type||'',lockH:o&&o.lock_height_mm||null,tpl:tplFor(v.ext,v.op,o,v.pp),ops:[{k:'cnc',label:'CNC',detail:detail}]});
   });
   gaps.sort((a,b)=>String(a.series).localeCompare(String(b.series))||String(a.ext).localeCompare(String(b.ext)));
   return{tasks:tasks,gaps:gaps};
@@ -247,7 +290,7 @@ function linesOf(j,sec){
   (S.tasks[j]||[]).forEach(t=>t.ops.forEach(o=>{
     if(!inSec(t,o,sec))return;
     const key=t.ext+'|'+o.k+'|'+o.label+'|'+o.detail;
-    let L=m[key];if(!L){L=m[key]={key:key,ext:t.ext,desc:t.desc,k:o.k,label:o.label,detail:o.detail,step:STEP[o.k],pieces:0,cut:0,sizes:{},items:[]};out.push(L)}
+    let L=m[key];if(!L){L=m[key]={key:key,ext:t.ext,extShow:t.extShow||t.ext,desc:t.desc,k:o.k,label:o.label,detail:o.detail,step:STEP[o.k],pieces:0,cut:0,sizes:{},items:[],vq:!!t.vq,lock:t.lock||'',lockH:t.lockH||null,tpl:t.tpl||null};out.push(L)}
     L.pieces+=t.pieces;L.cut+=t.cut;L.items.push(t.item);
     Object.keys(t.sizes).forEach(z=>{L.sizes[z]=(L.sizes[z]||0)+t.sizes[z]});
   }));
@@ -264,7 +307,7 @@ async function load(quiet){
     const board=await rest('saw_board?stage=eq.3&saw_job_id=not.is.null&select=job_number,title,customer,due_date,saw_job_id&limit=500')||[];
     const seen={},rows=[];board.forEach(b=>{if(!seen[b.saw_job_id]){seen[b.saw_job_id]=1;rows.push(b)}});
     const ids=rows.map(r=>r.saw_job_id);
-    let jobs=[],bars=[],done=[],rules=[];
+    let jobs=[],bars=[],done=[],rules=[],mill=[],opts=[],tpl=[];
     if(ids.length){
       const inl='in.('+ids.join(',')+')';
       [jobs,bars,done,rules]=await Promise.all([
@@ -272,13 +315,25 @@ async function load(quiet){
         restAll('saw_bars?job_id='+inl+'&select=id,job_id,extrusion,description,cuts,done_cuts&order=id'),
         restAll('mp_done?job_id='+inl+'&select=job_id,item,extrusion,station,done_by,done_at&order=done_at'),
         restAll('mp_extrusion_rules?select=series,extrusion,punch,punch_detail,cnc,cnc_detail,hand,hand_detail,mohair,gasket,nothing,prep_other,notes,checked_by&order=id')]);
+      const qs=[...new Set((jobs||[]).map(j=>String(j.quote_num||'')).filter(q=>/^\d{1,9}$/.test(q)))];
+      if(qs.length){
+        // vQuote's machining list and lock options. If these cannot be read the page still works from the rules.
+        try{[mill,opts,tpl]=await Promise.all([
+          restAll('vquote_milling?quote_num=in.('+qs.join(',')+')&select=quote_num,pos,op_code,op_descr,extrusion,piece_pos,x_mm,mil_count&order=bom_mil_id'),
+          restAll('vquote_item_opts?quote_num=in.('+qs.join(',')+')&select=quote_num,pos,hand_code,hand,lock_type,lock_height_mm'),
+          restAll('cnc_template_pieces?select=extrusion,ext_base,descr,cnc_templates(name,folder)&order=id')])}catch(e){mill=[];opts=[];tpl=[]}
+      }
     }
+    S.tpl={};(tpl||[]).forEach(p=>{(S.tpl[p.ext_base]=S.tpl[p.ext_base]||[]).push({ext:p.extrusion,descr:p.descr||'',tpl:(p.cnc_templates&&p.cnc_templates.name)||'',folder:(p.cnc_templates&&p.cnc_templates.folder)||''})});
+    const millBy={},optBy={};
+    (mill||[]).forEach(m=>{(millBy[m.quote_num]=millBy[m.quote_num]||[]).push(m)});
+    (opts||[]).forEach(o=>{(optBy[o.quote_num]=optBy[o.quote_num]||{})[o.pos]=o});
     S.rules={};(rules||[]).forEach(r=>{S.rules[r.series+'|'+r.extrusion]=r});
     S.done={};(done||[]).forEach(d=>{S.done[d.job_id+'|'+d.item+'|'+d.extrusion+'|'+d.station]=d});
     const barsBy={};(bars||[]).forEach(b=>{(barsBy[b.job_id]=barsBy[b.job_id]||[]).push(b)});
     const jb={};(jobs||[]).forEach(j=>{jb[j.id]=j});
     S.tasks={};S.gaps={};
-    S.jobs=rows.filter(r=>jb[r.saw_job_id]).map(r=>{const j=jb[r.saw_job_id],b=buildJob(j,barsBy[j.id]||[]);S.tasks[j.id]=b.tasks;S.gaps[j.id]=b.gaps;
+    S.jobs=rows.filter(r=>jb[r.saw_job_id]).map(r=>{const j=jb[r.saw_job_id],b=buildJob(j,barsBy[j.id]||[],millBy[j.quote_num]||[],optBy[j.quote_num]||{});S.tasks[j.id]=b.tasks;S.gaps[j.id]=b.gaps;
       return{id:j.id,no:r.job_number||j.job_number||'',title:r.title||j.title||'',due:r.due_date||'',quote:j.quote_num}});
     S.jobs.sort((a,b)=>String(a.due||'9999').localeCompare(String(b.due||'9999'))||String(a.no).localeCompare(String(b.no)));
     S.err='';S.at=new Date();
@@ -286,7 +341,7 @@ async function load(quiet){
   S.loading=false;render();
 }
 async function loadShapes(){
-  const codes=[...new Set((S.tasks[S.jobId]||[]).map(t=>t.ext))].filter(c=>c&&!(c in S.shapes));
+  const codes=[...new Set((S.tasks[S.jobId]||[]).map(t=>t.extShow||t.ext))].filter(c=>c&&!(c in S.shapes));
   if(!codes.length)return;let got=false;
   try{for(let i=0;i<codes.length;i+=50){
     const list=codes.slice(i,i+50).map(c=>'"'+String(c).replace(/["\\]/g,'')+'"').join(',');
@@ -360,10 +415,22 @@ function cutTag(L){
   return L.cut?'<span class="tag amber">'+L.cut+' of '+L.pieces+' cut</span>':'<span class="tag">Not cut yet</span>';
 }
 const shownLine=L=>S.show==='all'||!L.done||S.keep[L.key];
+// What the Lotti operator needs for a lock job: the lock, its height, and which template piece to run.
+function cncHTML(L){
+  if(!L.vq)return '';
+  let h='';
+  if(L.lock||L.lockH)h+='<div class="pcs">'+(L.lock?'Lock: '+esc(L.lock):'')+(L.lock&&L.lockH?' · ':'')+(L.lockH?'lock height '+mm(L.lockH)+' mm':'')+'</div>';
+  const t=L.tpl,li=p=>'<li>'+esc(p.tpl)+' → '+esc(p.descr||p.ext)+' ('+esc(p.ext)+')</li>';
+  if(t&&t.best)h+='<div class="pcs tpl">Lotti template: <b>'+esc(t.best.tpl)+'</b> → <b>'+esc(t.best.descr||t.best.ext)+'</b> <span class="num">('+esc(t.best.ext)+')</span>'+
+    (t.all.length>1?'<details><summary>'+(t.all.length-1)+' other '+(t.all.length===2?'piece':'pieces')+' for this extrusion</summary><ul>'+t.all.filter(p=>p!==t.best).map(li).join('')+'</ul></details>':'')+'</div>';
+  else if(t)h+='<div class="pcs tpl">Lotti templates with this extrusion: <details><summary>'+plural(t.all.length,'piece')+'</summary><ul>'+t.all.map(li).join('')+'</ul></details></div>';
+  else h+='<div class="pcs tpl">No Lotti template found for this extrusion.</div>';
+  return h;
+}
 // Layout A: one card per extrusion, one tick each
 function lineCard(L){
-  return '<div class="card'+(L.done?' done':'')+'"><div class="line"><span class="picslot" data-code="'+esc(L.ext)+'">'+pic(L.ext)+'</span><div class="grow"><div class="ch"><span class="code num">'+esc(L.ext)+'</span><span class="desc">'+esc(L.desc)+'</span></div>'+
-    '<div class="pcs"><span class="stn">'+esc(L.label)+'</span>'+(L.detail?' · '+esc(L.detail):'')+'</div>'+
+  return '<div class="card'+(L.done?' done':'')+'"><div class="line"><span class="picslot" data-code="'+esc(L.extShow)+'">'+pic(L.extShow)+'</span><div class="grow"><div class="ch"><span class="code num">'+esc(L.extShow||'?')+'</span><span class="desc">'+esc(L.desc)+'</span>'+(L.vq?'<span class="tag">from vQuote</span>':'')+'</div>'+
+    '<div class="pcs"><span class="stn">'+esc(L.label)+'</span>'+(L.detail?' · '+esc(L.detail):'')+'</div>'+cncHTML(L)+
     '<div class="pcs num">'+plural(L.pieces,'piece')+' '+cutTag(L)+(L.doneN&&!L.done?' <span class="tag amber">'+L.doneN+' of '+L.items.length+' items done</span>':'')+(L.done&&L.by?' · done by '+esc(L.by):'')+'</div></div>'+
     '<button class="tick'+(L.done?' on':'')+'" data-act="line" data-key="'+esc(L.key)+'" aria-pressed="'+L.done+'">'+(L.done?'Done ✓':'Mark done')+'</button></div></div>';
 }
@@ -372,8 +439,8 @@ function stationCard(label,ls){
   const done=ls.every(L=>L.done),pieces=ls.reduce((a,L)=>a+L.pieces,0),dn=ls.filter(L=>L.done).length;
   return '<div class="card'+(done?' done':'')+'"><div class="sh"><h2>'+esc(label)+'</h2><span class="pcs num">'+plural(pieces,'piece')+' · '+dn+' of '+ls.length+' done</span>'+
     '<button class="tick'+(done?' on':'')+'" data-act="stn" data-v="'+esc(label)+'" aria-pressed="'+done+'">'+(done?'All done ✓':'All done')+'</button></div><div class="rows">'+
-    ls.map(L=>'<button class="rw'+(L.done?' on':L.doneN?' part':'')+'" data-act="line" data-key="'+esc(L.key)+'" aria-pressed="'+L.done+'"><span class="bx">'+(L.done?'✓':L.doneN?L.doneN+'/'+L.items.length:'')+'</span><span class="picslot" data-code="'+esc(L.ext)+'" data-size="48">'+pic(L.ext,48)+'</span>'+
-      '<span class="c num">'+esc(L.ext)+'</span><span class="d">'+esc(L.desc)+(L.detail?' · '+esc(L.detail):'')+'</span><span class="q num">× '+L.pieces+'</span>'+(L.cut>=L.pieces?'':cutTag(L))+'</button>').join('')+'</div></div>';
+    ls.map(L=>'<button class="rw'+(L.done?' on':L.doneN?' part':'')+'" data-act="line" data-key="'+esc(L.key)+'" aria-pressed="'+L.done+'"><span class="bx">'+(L.done?'✓':L.doneN?L.doneN+'/'+L.items.length:'')+'</span><span class="picslot" data-code="'+esc(L.extShow)+'" data-size="48">'+pic(L.extShow,48)+'</span>'+
+      '<span class="c num">'+esc(L.extShow||'?')+'</span><span class="d">'+esc(L.desc)+(L.detail?' · '+esc(L.detail):'')+(L.vq&&L.tpl&&L.tpl.best?'<small>Lotti: '+esc(L.tpl.best.tpl)+' → '+esc(L.tpl.best.descr||L.tpl.best.ext)+(L.lockH?' · lock height '+mm(L.lockH):'')+'</small>':'')+'</span><span class="q num">× '+L.pieces+'</span>'+(L.cut>=L.pieces?'':cutTag(L))+'</button>').join('')+'</div></div>';
 }
 function jobHTML(){
   const j=S.jobs.find(x=>x.id===S.jobId);if(!j){S.view='home';return homeHTML()}
