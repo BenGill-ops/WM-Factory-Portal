@@ -579,3 +579,19 @@ create trigger saw_pick_line_stocked before insert on public.saw_pick_lines
 --     station is one of punch, cnc, hand, mohair, gasket, other.
 --   machine-prep.html reads saw_board (stage 3), saw_bars and mp_extrusion_rules. The product series
 --     of an item is the leading number of its description ("504 2 Light Slider" -> 504).
+
+-- ── 8 Dec 2026: CNC work on the Machine and Prep page, from vQuote and the Lotti templates ───
+-- Already applied to the live database (migration cnc_templates_and_vquote_milling).
+--   vquote_milling: vQuote's machining list (BOM_MIL joined to MILLING for the name and BOM_PIECE for the
+--     piece), one row per operation, for quotes with a live Saw Bench job. Filled by vquote-milling-sync.ps1,
+--     which esp-sync.ps1 now calls after the cutplan sync. vQuote is only read.
+--   vquote_item_opts: Hand, Lock Type and Lock Height from BOM_FRAME_OPTION (frame level), per item.
+--   cnc_templates / cnc_template_pieces: 37 Lotti templates and 426 pieces read out of the .jlt files in
+--     \\WM-NAS\Public\Lotti on 8 Dec (extrusion + Window Makers' own description). Loaded by hand; if the
+--     templates change, re-run Run-Lotti-Copy.bat and reload. Templates in the old 2008 format carry no
+--     piece list in a readable form and are not included.
+--   machine-prep.html: only vQuote operations that read as lock, keeper, hinge or handle work are shown as
+--     CNC (Ben: the punches do the rest). Where vQuote covers an item, lock-type CNC answers from the rules
+--     page are dropped for that item; other CNC answers (rail holes, drainage) stay.
+--   The CNC programs on the NAS (\\WM-NAS\Public\CAM\LDT\AWS, 4,204 .ldt files) use the old VX/CX names.
+--     vQuote's newer MX codes have no program of the same name, so programs are not matched by name.
