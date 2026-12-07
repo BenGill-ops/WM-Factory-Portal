@@ -89,6 +89,9 @@ table.data tr:nth-child(even) td{background:#faf8f2}
 .ph .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .ph.has{border-style:solid;border-color:var(--line);background:#fff;padding:6px}
 .ph.has img{width:100%;max-height:420px;object-fit:contain;display:block;background:#faf8f2}
+.ph .thumbs{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%}.ph .thumbs.one{grid-template-columns:1fr}
+.ph .thumbs:not(.one) img{max-height:220px;height:100%;object-fit:cover;aspect-ratio:4/3}
+.ph .tile{display:flex;flex-direction:column;gap:4px;min-width:0}.ph .trow{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
 .ph .err{color:var(--rose);font-size:14px;font-weight:700}
 .ph.busy{opacity:.6;pointer-events:none}
 
@@ -100,7 +103,7 @@ table.data tr:nth-child(even) td{background:#faf8f2}
 
 @media print{
   body{background:#fff;font-size:11pt}#app{max-width:none;padding:0}.noprint{display:none!important}
-  .doc{border:0;padding:0}.step,.shot,table.data tr{break-inside:avoid}.ph .row{display:none}
+  .doc{border:0;padding:0}.step,.shot,table.data tr{break-inside:avoid}.ph .row,.ph .trow{display:none}
 }
 </style>
 </head>
@@ -144,33 +147,38 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;',
 const $=id=>document.getElementById(id);
 const app=$('app');
 let DATA=null;          // sops.json
-let PHOTOS={};          // photo id -> version stamp (present = a photo is saved)
-let SHOTS=[];           // every photo slot: {id,cap,wide,sop,step,stepNo}
-let roundAll=false;     // photo round: show every slot, or only those still to take
+let PHOTOS={};          // photo box id -> {photo number: version stamp}. A box can hold several photos.
+let SHOTS=[];           // every photo box: {id,cap,wide,sop,step,stepNo}
+let roundAll=false;     // photo round: show every box, or only those still to take
+const MAXPER=8;         // most photos one step can hold
 
 function el(html){const t=document.createElement('template');t.innerHTML=html.trim();return t.content.firstElementChild}
-const photoUrl=id=>SB+'/storage/v1/object/public/'+BUCKET+'/'+FOLDER+'/'+encodeURIComponent(id)+'.jpg?v='+encodeURIComponent(PHOTOS[id]||'');
-const taken=()=>SHOTS.filter(s=>PHOTOS[s.id]).length;
-const sopTaken=d=>{const a=SHOTS.filter(s=>s.sop===d.short);return [a.filter(s=>PHOTOS[s.id]).length,a.length]};
+// Photo 1 of a box is saved as <id>.jpg (as before); extra photos are <id>_2.jpg, <id>_3.jpg and so on.
+const fileOf=(id,n)=>id+(n>1?'_'+n:'')+'.jpg';
+const nums=id=>Object.keys(PHOTOS[id]||{}).map(Number).sort((a,b)=>a-b);
+const has=id=>nums(id).length>0;
+const photoUrl=(id,n)=>SB+'/storage/v1/object/public/'+BUCKET+'/'+FOLDER+'/'+encodeURIComponent(fileOf(id,n))+'?v='+encodeURIComponent((PHOTOS[id]||{})[n]||'');
+const taken=()=>SHOTS.filter(s=>has(s.id)).length;
+const sopTaken=d=>{const a=SHOTS.filter(s=>s.sop===d.short);return [a.filter(s=>has(s.id)).length,a.length]};
 
 async function loadPhotos(){
   const map={};
   try{
-    for(let off=0;off<2000;off+=500){
+    for(let off=0;off<4000;off+=500){
       const r=await store('object/list/'+BUCKET,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prefix:FOLDER,limit:500,offset:off,sortBy:{column:'name',order:'asc'}})});
       if(!r.ok)break;
       const rows=await r.json();
-      rows.forEach(o=>{const m=/^(.+)\.jpg$/i.exec(o.name||'');if(m)map[m[1]]=o.updated_at||o.created_at||'1'});
+      rows.forEach(o=>{const m=/^(.+?)(?:_(\d+))?\.jpg$/i.exec(o.name||'');if(m){(map[m[1]]=map[m[1]]||{})[m[2]?Number(m[2]):1]=o.updated_at||o.created_at||'1'}});
       if(rows.length<500)break;
     }
   }catch(e){}
   PHOTOS=map;
 }
 
-// ---------- taking a photo ----------
-let pending=null; // {id, box}
-function ask(id,box,useCamera){pending={id:id,box:box};const i=$(useCamera?'cam':'pick');i.value='';i.click()}
-['cam','pick'].forEach(k=>$(k).addEventListener('change',function(){const f=this.files&&this.files[0];if(f&&pending)save(pending.id,pending.box,f)}));
+// ---------- taking photos ----------
+let pending=null; // {id, box, n}  n = the photo being retaken, or null to add new ones
+function ask(id,box,useCamera,n){pending={id:id,box:box,n:n||null};const i=$(useCamera?'cam':'pick');i.multiple=!useCamera&&!n;i.value='';i.click()}
+['cam','pick'].forEach(k=>$(k).addEventListener('change',function(){const f=Array.from(this.files||[]);if(f.length&&pending)saveMany(pending.id,pending.box,f,pending.n)}));
 
 // Shrink to 1800 px on the long edge and save as JPEG, so a 12 MP tablet photo uploads quickly on factory Wi-Fi.
 function shrink(file){
@@ -187,25 +195,35 @@ function shrink(file){
     img.src=u;
   });
 }
-async function save(id,box,file){
-  box.classList.add('busy');const note=box.querySelector('.err');if(note)note.textContent='Saving…';
-  try{
-    const blob=await shrink(file);
-    const r=await store('object/'+BUCKET+'/'+FOLDER+'/'+encodeURIComponent(id)+'.jpg',{method:'POST',headers:{'Content-Type':'image/jpeg','x-upsert':'true','cache-control':'max-age=60'},body:blob});
-    if(!r.ok){let m='';try{m=(await r.json()).message||''}catch(e){}
-      throw new Error(r.status===401||r.status===403?'Sign in to the portal again, then retry.':(m||'The photo did not save (error '+r.status+'). Check the Wi-Fi and try again.'))}
-    PHOTOS[id]=String(Date.now());
-    refreshBoxes(id);
-  }catch(e){
-    box.classList.remove('busy');
-    let n=box.querySelector('.err');if(!n){n=el('<div class="err"></div>');box.appendChild(n)}
-    n.textContent=e.message||'The photo did not save. Try again.';
-  }
+async function upload(id,n,file){
+  const blob=await shrink(file);
+  const r=await store('object/'+BUCKET+'/'+FOLDER+'/'+encodeURIComponent(fileOf(id,n)),{method:'POST',headers:{'Content-Type':'image/jpeg','x-upsert':'true','cache-control':'max-age=60'},body:blob});
+  if(!r.ok){let m='';try{m=(await r.json()).message||''}catch(e){}
+    throw new Error(r.status===401||r.status===403?'Sign in to the portal again, then retry.':(m||'The photo did not save (error '+r.status+'). Check the Wi-Fi and try again.'))}
+  (PHOTOS[id]=PHOTOS[id]||{})[n]=String(Date.now());
 }
-async function removePhoto(id){
+// Save one retake (n given) or add one or more new photos to the box.
+async function saveMany(id,box,files,n){
+  box.classList.add('busy');
+  let note=box.querySelector('.err');if(!note){note=el('<div class="err"></div>');box.appendChild(note)}
+  let problem='';
+  if(n){files=files.slice(0,1)}
+  else{
+    const room=MAXPER-nums(id).length;
+    if(files.length>room){problem='A step holds up to '+MAXPER+' photos, so only '+Math.max(room,0)+' of the '+files.length+' chosen '+(room===1?'was':'were')+' added.';files=files.slice(0,Math.max(room,0))}
+  }
+  for(let i=0;i<files.length;i++){
+    note.textContent=files.length>1?'Saving photo '+(i+1)+' of '+files.length+'…':'Saving…';
+    const ns=nums(id),next=n||((ns.length?ns[ns.length-1]:0)+1);
+    try{await upload(id,next,files[i])}catch(e){problem=(files.length>1?'Photo '+(i+1)+' of '+files.length+': ':'')+(e.message||'The photo did not save. Try again.');break}
+  }
+  refreshBoxes(id);
+  if(problem)document.querySelectorAll('[data-ph="'+id+'"]').forEach(function(b){b.appendChild(el('<div class="err"></div>')).textContent=problem});
+}
+async function removePhoto(id,n){
   if(!confirm('Remove this photo from the SOP?'))return;
-  const r=await store('object/'+BUCKET+'/'+FOLDER+'/'+encodeURIComponent(id)+'.jpg',{method:'DELETE'});
-  if(r.ok){delete PHOTOS[id];refreshBoxes(id)}else alert('Could not remove the photo. Try again.');
+  const r=await store('object/'+BUCKET+'/'+FOLDER+'/'+encodeURIComponent(fileOf(id,n)),{method:'DELETE'});
+  if(r.ok){if(PHOTOS[id]){delete PHOTOS[id][n];if(!nums(id).length)delete PHOTOS[id]}refreshBoxes(id)}else alert('Could not remove the photo. Try again.');
 }
 // Redraw every box for this photo in place, so the page does not jump.
 function refreshBoxes(id){
@@ -215,12 +233,24 @@ function refreshBoxes(id){
   const bar=document.querySelector('.prog i');if(bar)bar.style.width=(SHOTS.length?100*taken()/SHOTS.length:0)+'%';
 }
 function photoBox(s){
-  const has=!!PHOTOS[s.id];
-  const box=el('<div class="ph'+(has?' has':'')+'" data-ph="'+esc(s.id)+'"></div>');
-  if(has){
-    const a=el('<a target="_blank" rel="noopener" title="Open the full photo"></a>');a.href=photoUrl(s.id);
-    const img=el('<img alt="" loading="lazy">');img.src=photoUrl(s.id);img.alt=s.cap;
-    a.appendChild(img);box.appendChild(a);
+  const ns=nums(s.id),got=ns.length>0;
+  const box=el('<div class="ph'+(got?' has':'')+'" data-ph="'+esc(s.id)+'"></div>');
+  if(got){
+    const grid=el('<div class="thumbs'+(ns.length===1?' one':'')+'"></div>');
+    ns.forEach(function(n,i){
+      const tile=el('<div class="tile"></div>');
+      const a=el('<a target="_blank" rel="noopener" title="Open the full photo"></a>');a.href=photoUrl(s.id,n);
+      const img=el('<img alt="" loading="lazy">');img.src=photoUrl(s.id,n);img.alt=s.cap+(ns.length>1?' (photo '+(i+1)+' of '+ns.length+')':'');
+      a.appendChild(img);tile.appendChild(a);
+      if(canShoot()){
+        const tr=el('<div class="trow noprint"></div>');
+        const r1=el('<button class="btn sm" type="button">Retake</button>');r1.onclick=function(){ask(s.id,box,true,n)};tr.appendChild(r1);
+        if(canRemove()){const r2=el('<button class="btn sm" type="button">Remove</button>');r2.onclick=function(){removePhoto(s.id,n)};tr.appendChild(r2)}
+        tile.appendChild(tr);
+      }
+      grid.appendChild(tile);
+    });
+    box.appendChild(grid);
     box.appendChild(el('<div class="cp">'+esc(s.cap)+'</div>'));
   }else{
     box.appendChild(el('<div class="tg">Photo to add</div>'));
@@ -229,11 +259,12 @@ function photoBox(s){
   }
   if(canShoot()){
     const row=el('<div class="row noprint"></div>');
-    const b1=el('<button class="btn '+(has?'sm':'pri')+'" type="button">'+(has?'Retake':'Take photo')+'</button>');
-    b1.onclick=function(){ask(s.id,box,true)};row.appendChild(b1);
-    const b2=el('<button class="btn sm" type="button">Choose a picture</button>');
-    b2.onclick=function(){ask(s.id,box,false)};row.appendChild(b2);
-    if(has&&canRemove()){const b3=el('<button class="btn sm" type="button">Remove</button>');b3.onclick=function(){removePhoto(s.id)};row.appendChild(b3)}
+    if(ns.length<MAXPER){
+      const b1=el('<button class="btn '+(got?'sm':'pri')+'" type="button">'+(got?'Add another photo':'Take photo')+'</button>');
+      b1.onclick=function(){ask(s.id,box,true)};row.appendChild(b1);
+      const b2=el('<button class="btn sm" type="button">Choose pictures</button>');
+      b2.onclick=function(){ask(s.id,box,false)};row.appendChild(b2);
+    }else row.appendChild(el('<span class="cp">This step has its '+MAXPER+' photos. Remove one to add another.</span>'));
     box.appendChild(row);
   }
   return box;
@@ -331,10 +362,10 @@ function pgFlow(){
 function pgRound(){
   app.innerHTML='';
   const bar=el('<div class="bar noprint"></div>');bar.appendChild(back());app.appendChild(bar);
-  app.appendChild(el('<div><h1 class="pg">Photo round</h1><div class="sub">Walk the factory and take each photo. <b data-count>'+taken()+' of '+SHOTS.length+'</b> taken. Each one drops straight into its SOP.</div></div>'));
+  app.appendChild(el('<div><h1 class="pg">Photo round</h1><div class="sub">Walk the factory and take a photo for each step. A step can hold more than one. <b data-count>'+taken()+' of '+SHOTS.length+'</b> taken. Each one drops straight into its SOP.</div></div>'));
   app.appendChild(el('<div class="prog"><i style="width:'+(SHOTS.length?100*taken()/SHOTS.length:0)+'%"></i></div>'));
   app.insertAdjacentHTML('beforeend',signNote());
-  app.appendChild(el('<div class="msg ok">Landscape, good light, subject filling the frame. Show correct PPE. Keep client names, addresses and prices out of shot. For a screen, take a screenshot and use <b>Choose a picture</b>.</div>'));
+  app.appendChild(el('<div class="msg ok">Landscape, good light, subject filling the frame. Show correct PPE. Keep client names, addresses and prices out of shot. For a screen, take a screenshot and use <b>Choose pictures</b>.</div>'));
   const tg=el('<div class="bar noprint"></div>');
   const bA=el('<button class="btn sm" type="button"></button>'),bB=el('<button class="btn sm" type="button"></button>');
   tg.appendChild(bA);tg.appendChild(bB);app.appendChild(tg);
@@ -342,9 +373,9 @@ function pgRound(){
     const dl=el('<button class="btn sm" type="button">Download all photos</button>');
     dl.onclick=async function(){
       dl.disabled=true;
-      for(const s of SHOTS){ if(!PHOTOS[s.id])continue;
-        try{const b=await (await fetch(photoUrl(s.id))).blob();const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=s.id+'.jpg';document.body.appendChild(a);a.click();a.remove();await new Promise(r=>setTimeout(r,350));}catch(e){}
-      }
+      for(const s of SHOTS){ for(const n of nums(s.id)){
+        try{const b=await (await fetch(photoUrl(s.id,n))).blob();const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=fileOf(s.id,n);document.body.appendChild(a);a.click();a.remove();await new Promise(r=>setTimeout(r,350));}catch(e){}
+      }}
       dl.disabled=false;
     };
     tg.appendChild(el('<span class="grow"></span>'));tg.appendChild(dl);
@@ -355,7 +386,7 @@ function pgRound(){
     bA.className='btn sm'+(roundAll?'':' pri');bB.className='btn sm'+(roundAll?' pri':'');
     list.innerHTML='';let last='',n=0;
     SHOTS.forEach(function(s){
-      if(!roundAll&&PHOTOS[s.id])return;n++;
+      if(!roundAll&&has(s.id))return;n++;
       if(s.sop!==last){last=s.sop;const d=DATA.sops.find(x=>x.short===s.sop);
         const hd=el('<div class="grp-h"></div>');hd.textContent=d.code+'  ·  '+d.title;list.appendChild(hd)}
       const row=el('<div class="shot"><div><div class="st">Step '+s.stepNo+'. '+s.step+'</div><div class="sub" style="font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px">'+esc(s.id)+'</div></div></div>');
