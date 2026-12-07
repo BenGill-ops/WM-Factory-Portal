@@ -111,6 +111,33 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 details.gap{background:var(--surface);border:2px dashed var(--line);border-radius:16px;padding:12px 16px}
 details.gap summary{font-weight:800;min-height:44px;display:flex;align-items:center;cursor:pointer}
 details.gap li{margin:6px 0 6px 18px;font-weight:600}
+
+.seg.dark{background:rgba(255,255,255,.14)}
+.seg.dark button{color:#fff}
+.seg.dark button.on{background:#fff;color:var(--ink)}
+.steps{display:flex;gap:8px}
+.step{flex:1;min-height:60px;border-radius:12px;border:2px solid var(--line);background:var(--surface);font-weight:800;font-size:1.1rem;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}
+.step span{font-size:.78rem;color:var(--muted);font-weight:600}
+.step.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.step.on span{color:#fff;opacity:.8}
+.step.fin:not(.on){border-color:var(--green);background:var(--green-soft)}
+.line{display:flex;gap:14px;align-items:center}
+.line .grow{min-width:0}
+.line .stn{font-weight:800}
+.line .tick{min-width:130px}
+.sh{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.sh h2{font-size:1.35rem;flex:1;min-width:0}
+.sh .tick{min-width:170px}
+.rows{display:flex;flex-direction:column;margin-top:10px}
+.rw{display:flex;gap:12px;align-items:center;min-height:64px;padding:8px 6px;border-top:2px solid var(--sunk);width:100%;text-align:left;border-radius:8px}
+.rw .xp{padding:3px}
+.rw .c{font-weight:800;font-size:1.2rem}
+.rw .d{font-weight:600}
+.rw .q{margin-left:auto;font-weight:800;font-size:1.1rem;white-space:nowrap}
+.rw .bx{flex:none;width:40px;height:40px;border-radius:10px;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.3rem;color:#fff}
+.rw.on .bx{background:var(--green);border-color:var(--green)}
+.rw.part .bx{background:var(--amber-soft);border-color:var(--amber);color:var(--amber);font-size:.8rem}
+.rw.on .c,.rw.on .d,.rw.on .q{color:var(--muted)}
 </style>
 </head>
 <body>
@@ -158,17 +185,29 @@ function toast(msg,bad){
 // MACHINE AND PREP (trial, 7 Dec 2026)
 // What has to happen to each cut piece after the saw: which punch, the CNC, by hand, mohair/seals,
 // gasket. Worked out from the cut sheets (saw_bars) and the answers on machine-rules.html
-// (mp_extrusion_rules: one answer per extrusion per product series). Ticks live in mp_done.
-// Nothing on this page is sent to ESP.
+// (mp_extrusion_rules: one answer per extrusion per product series). Ticks live in mp_done, one row
+// per job + item + extrusion + operation. Nothing on this page is sent to ESP.
+//
+// How the floor works (Ben, 7 Dec): after the saw the metal sits in a trolley grouped by extrusion.
+// A fabricator punches everything for THEIR section (windows, doors...), then preps it at the bench.
+// So the screen is collated by extrusion, split by section, in two steps: Punch and machine, then Prep.
+// The CNC also has a tab of its own across every section, because Ben sometimes runs it himself.
+// Two layouts are on trial for the fabricators to choose between:
+//   A  one line per extrusion, one tick each
+//   C  one card per station listing its extrusions, one "All done" button, lines can be tapped singly
 // ---------------------------------------------------------------------------------------------
 const STN=[['punch','Punch'],['cnc','CNC'],['hand','By hand'],['mohair','Mohair, seals, rubbers'],['gasket','Gasket'],['other','Other prep']];
-const S={view:'home',jobId:null,stn:'',show:'todo',jobs:[],tasks:{},gaps:{},rules:{},done:{},shapes:{},loading:true,err:'',at:null};
-try{S.stn=localStorage.getItem('wm_mp_station')||''}catch(e){}
+const STEP={punch:'machine',cnc:'machine',hand:'machine',mohair:'prep',gasket:'prep',other:'prep'};
+const STEPNAME={machine:'Punch and machine',prep:'Prep'};
+// Which section builds each product series. A first guess, waiting on Ben to confirm.
+const SECTIONS=[['Windows',['504','514','516','517','525','602','613','616']],['Doors',['542','548','549','618','624','704','704B']],['Commercial framing',['400','411','424']]];
+const secOf=series=>{const s=SECTIONS.find(x=>x[1].includes(series));return s?s[0]:'Other'};
+const S={view:'home',jobId:null,sec:'',step:'machine',lay:'A',show:'todo',jobs:[],tasks:{},gaps:{},rules:{},done:{},shapes:{},loading:true,err:'',at:null,keep:{}};
+try{S.sec=localStorage.getItem('wm_mp_section')||'';S.lay=localStorage.getItem('wm_mp_layout')==='C'?'C':'A'}catch(e){}
 const seriesOf=d=>{const m=/^\s*(\d{3}[A-Z]?)\b/.exec(d||'');return m?m[1]:''};
 const itemNo=it=>{const m=/(\d+)$/.exec(it||'');return m?+m[1]:1e9};
 async function restAll(p){let out=[],off=0;for(;;){const d=await rest(p+(p.includes('?')?'&':'?')+'limit=1000&offset='+off)||[];out=out.concat(d);if(d.length<1000)break;off+=1000}return out}
 const answered=r=>r&&(r.punch||r.cnc||r.hand||r.mohair||r.gasket||r.nothing||!!(r.prep_other||'').trim());
-// the label a station is shown and filtered by: each punch is its own station
 function opsOf(r){
   const o=[];
   if(r.punch)o.push({k:'punch',label:(r.punch_detail||'').trim()||'Punch (not named yet)',detail:''});
@@ -191,24 +230,33 @@ function buildJob(job,bars){
   Object.keys(by).forEach(k=>{
     const t=by[k];t.descr=info[t.item]||'';t.series=seriesOf(t.descr);t.held=held.has(t.item);
     if(!t.series)return;                                   // angles, delivery lines: not a window or door
+    t.sec=secOf(t.series);
     const r=S.rules[t.series+'|'+t.ext];
     if(!answered(r)){gaps.push(t);return}
-    t.rule=r;t.ops=opsOf(r);
+    t.ops=opsOf(r);
     if(t.ops.length)tasks.push(t);
   });
-  tasks.sort((a,b)=>itemNo(a.item)-itemNo(b.item)||String(a.ext).localeCompare(String(b.ext)));
   gaps.sort((a,b)=>String(a.series).localeCompare(String(b.series))||String(a.ext).localeCompare(String(b.ext)));
   return{tasks:tasks,gaps:gaps};
 }
-const dkey=(j,t,o)=>j+'|'+t.item+'|'+t.ext+'|'+o.k;
-const isDone=(j,t,o)=>!!S.done[dkey(j,t,o)];
-function stations(jobIds){
-  const m={},order=[];
-  jobIds.forEach(j=>(S.tasks[j]||[]).forEach(t=>t.ops.forEach(o=>{let s=m[o.label];if(!s){s=m[o.label]={label:o.label,total:0,left:0,k:o.k};order.push(s)}s.total++;if(!isDone(j,t,o))s.left++})));
-  const rank=s=>STN.findIndex(x=>x[0]===s.k);
-  return order.sort((a,b)=>rank(a)-rank(b)||a.label.localeCompare(b.label));
+const inSec=(t,o,sec)=>sec==='CNC'?o.k==='cnc':(!sec||t.sec===sec);
+// One line per extrusion per operation, added up over every item in the section.
+function linesOf(j,sec){
+  if(sec===undefined)sec=S.sec;
+  const m={},out=[];
+  (S.tasks[j]||[]).forEach(t=>t.ops.forEach(o=>{
+    if(!inSec(t,o,sec))return;
+    const key=t.ext+'|'+o.k+'|'+o.label+'|'+o.detail;
+    let L=m[key];if(!L){L=m[key]={key:key,ext:t.ext,desc:t.desc,k:o.k,label:o.label,detail:o.detail,step:STEP[o.k],pieces:0,cut:0,sizes:{},items:[]};out.push(L)}
+    L.pieces+=t.pieces;L.cut+=t.cut;L.items.push(t.item);
+    Object.keys(t.sizes).forEach(z=>{L.sizes[z]=(L.sizes[z]||0)+t.sizes[z]});
+  }));
+  const rank=k=>STN.findIndex(x=>x[0]===k);
+  out.forEach(L=>{L.doneN=L.items.filter(it=>S.done[j+'|'+it+'|'+L.ext+'|'+L.k]).length;L.done=L.doneN>=L.items.length;
+    const d=L.items.map(it=>S.done[j+'|'+it+'|'+L.ext+'|'+L.k]).filter(Boolean)[0];L.by=d&&d.done_by||''});
+  return out.sort((a,b)=>rank(a.k)-rank(b.k)||a.label.localeCompare(b.label)||String(a.ext).localeCompare(String(b.ext)));
 }
-function countJob(j){let total=0,done=0;(S.tasks[j]||[]).forEach(t=>t.ops.forEach(o=>{if(S.stn&&o.label!==S.stn)return;total++;if(isDone(j,t,o))done++}));return{total:total,done:done}}
+const countOf=ls=>({total:ls.length,done:ls.filter(L=>L.done).length});
 
 async function load(quiet){
   if(!quiet){S.loading=true;render()}
@@ -231,7 +279,7 @@ async function load(quiet){
     const jb={};(jobs||[]).forEach(j=>{jb[j.id]=j});
     S.tasks={};S.gaps={};
     S.jobs=rows.filter(r=>jb[r.saw_job_id]).map(r=>{const j=jb[r.saw_job_id],b=buildJob(j,barsBy[j.id]||[]);S.tasks[j.id]=b.tasks;S.gaps[j.id]=b.gaps;
-      return{id:j.id,no:r.job_number||j.job_number||'',title:r.title||j.title||'',due:r.due_date||'',quote:j.quote_num,info:j.item_info||{}}});
+      return{id:j.id,no:r.job_number||j.job_number||'',title:r.title||j.title||'',due:r.due_date||'',quote:j.quote_num}});
     S.jobs.sort((a,b)=>String(a.due||'9999').localeCompare(String(b.due||'9999'))||String(a.no).localeCompare(String(b.no)));
     S.err='';S.at=new Date();
   }catch(e){S.err=(e.status===401||e.status===403)?'signin':'Could not reach the portal. Check the Wi-Fi and reload.'}
@@ -245,11 +293,11 @@ async function loadShapes(){
     const rows=await rest('extn_shapes?select=extn_code,w_mm,h_mm,path&extn_code=in.('+encodeURIComponent(list)+')')||[];
     rows.forEach(r=>{if(r.path&&r.w_mm>0&&r.h_mm>0){S.shapes[r.extn_code]={d:r.path,w:+r.w_mm,h:+r.h_mm};got=true}})}}catch(e){return}
   codes.forEach(c=>{if(!(c in S.shapes))S.shapes[c]=null});
-  if(got)document.querySelectorAll('.picslot').forEach(el=>{if(!el.firstChild)el.innerHTML=pic(el.dataset.code)});
+  if(got)document.querySelectorAll('.picslot').forEach(el=>{if(!el.firstChild)el.innerHTML=pic(el.dataset.code,+el.dataset.size||76)});
 }
-function pic(code){
+function pic(code,size){
   const p=S.shapes[code];if(!p)return '';
-  const size=76,m=Math.max(p.w,p.h)*0.06+0.5;
+  size=size||76;const m=Math.max(p.w,p.h)*0.06+0.5;
   return '<svg class="xp" width="'+size+'" height="'+size+'" viewBox="'+(-m)+' '+(-m)+' '+(p.w+2*m).toFixed(2)+' '+(p.h+2*m).toFixed(2)+'" aria-hidden="true"><path d="'+p.d+'" fill="none" stroke="currentColor" stroke-width="1.8" vector-effect="non-scaling-stroke" stroke-linecap="round"/></svg>';
 }
 function loginHTML(){
@@ -284,60 +332,68 @@ async function doLogin(){
 }
 
 
+
 const shortDate=d=>{try{return new Date(d+'T00:00:00').toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short'})}catch(e){return''}};
-function chipsHTML(ids){
-  const st=stations(ids),all=st.reduce((a,s)=>a+s.left,0);
-  if(S.stn&&!st.some(s=>s.label===S.stn))st.push({label:S.stn,left:0,total:0});
-  return '<div class="chips"><button class="chip'+(S.stn?'':' on')+'" data-act="stn" data-v=""><b>All stations</b><span class="num">'+all+' to do</span></button>'+
-    st.map(s=>'<button class="chip'+(s.left?'':' fin')+(s.label===S.stn?' on':'')+'" data-act="stn" data-v="'+esc(s.label)+'"><b>'+esc(s.label)+'</b><span class="num">'+(s.left?s.left+' to do':'all done')+'</span></button>').join('')+'</div>';
+function secChips(ids){
+  const names=[''].concat(SECTIONS.map(x=>x[0]),['Other','CNC']);
+  return '<div class="chips">'+names.map(n=>{let left=0,total=0;ids.forEach(j=>{const c=countOf(linesOf(j,n));left+=c.total-c.done;total+=c.total});
+    if(n&&!total&&n!==S.sec)return '';
+    return '<button class="chip'+(total&&!left?' fin':'')+(n===S.sec?' on':'')+'" data-act="sec" data-v="'+esc(n)+'"><b>'+(n||'Every section')+'</b><span class="num">'+(left?left+' to do':total?'all done':'nothing')+'</span></button>'}).join('')+'</div>';
 }
 const segHTML=()=>'<div class="seg"><button class="'+(S.show==='todo'?'on':'')+'" data-act="show" data-v="todo">Still to do</button><button class="'+(S.show==='all'?'on':'')+'" data-act="show" data-v="all">All</button></div>';
+const layHTML=()=>'<div class="seg dark" title="Two layouts on trial"><button class="'+(S.lay==='A'?'on':'')+'" data-act="lay" data-v="A">Layout A</button><button class="'+(S.lay==='C'?'on':'')+'" data-act="lay" data-v="C">Layout C</button></div>';
 function homeHTML(){
   const ids=S.jobs.map(j=>j.id);
-  let h='<div class="top"><div class="grow"><h1>Machine and Prep</h1><div class="sub">'+esc(me().name||'')+' · jobs in production</div></div><button class="lnk" data-act="reload">Refresh</button><a href="machine-rules.html">Rules</a></div>';
+  let h='<div class="top"><div class="grow"><h1>Machine and Prep</h1><div class="sub">'+esc(me().name||'')+' · jobs in production</div></div>'+layHTML()+'<button class="lnk" data-act="reload">Refresh</button><a href="machine-rules.html">Rules</a></div>';
   if(!S.jobs.length)return h+'<div class="empty"><b>No jobs in production with a cut sheet</b>Jobs appear here once they are in production and have a cut sheet on the Saw Bench.</div>';
-  h+='<div class="bar">'+chipsHTML(ids)+'<div class="row"><b>'+(S.stn?esc(S.stn):'Every station')+'</b><span class="grow"></span>'+segHTML()+'</div></div>';
-  const cards=S.jobs.map(j=>{const c=countJob(j.id),gaps=(S.gaps[j.id]||[]).length;
-    if(!c.total&&!(gaps&&!S.stn))return '';
-    if(S.show==='todo'&&c.total&&c.done>=c.total)return '';
-    if(S.show==='todo'&&!c.total)return '';
-    return '<button class="card job'+(c.total&&c.done>=c.total?' fin':'')+'" data-act="open" data-id="'+j.id+'"><span class="jn num">'+esc(j.no||j.quote)+'</span><span class="jt">'+esc(j.title)+'</span>'+
+  h+='<div class="bar">'+secChips(ids)+'<div class="row"><b>'+(S.sec?esc(S.sec):'Every section')+'</b><span class="grow"></span>'+segHTML()+'</div></div>';
+  const cards=S.jobs.map(j=>{const c=countOf(linesOf(j.id)),gaps=S.sec==='CNC'?0:(S.gaps[j.id]||[]).filter(g=>!S.sec||g.sec===S.sec).length;
+    if(!c.total)return '';
+    if(S.show==='todo'&&c.done>=c.total)return '';
+    return '<button class="card job'+(c.done>=c.total?' fin':'')+'" data-act="open" data-id="'+j.id+'"><span class="jn num">'+esc(j.no||j.quote)+'</span><span class="jt">'+esc(j.title)+'</span>'+
       '<span class="jm">'+(j.due?'<span>Due '+esc(shortDate(j.due))+'</span>':'')+'<span class="num">'+c.done+' of '+c.total+' done</span>'+(gaps?'<span class="tag amber">'+plural(gaps,'extrusion')+' with no rule</span>':'')+'</span>'+
-      '<span class="meter"><i style="width:'+(c.total?Math.round(100*c.done/c.total):0)+'%"></i></span></button>'}).join('');
-  return h+'<div class="main">'+(cards?'<div class="jobs">'+cards+'</div>':'<div class="empty"><b>Nothing to do'+(S.stn?' at '+esc(S.stn):'')+'</b>Tap All to see finished jobs, or pick another station.</div>')+'</div>';
+      '<span class="meter"><i style="width:'+Math.round(100*c.done/c.total)+'%"></i></span></button>'}).join('');
+  return h+'<div class="main">'+(cards?'<div class="jobs">'+cards+'</div>':'<div class="empty"><b>Nothing to do'+(S.sec?' for '+esc(S.sec):'')+'</b>Tap All to see finished jobs, or pick another section.</div>')+'</div>';
 }
-function sizesHTML(t){
-  const ks=Object.keys(t.sizes).map(Number).sort((a,b)=>b-a);
-  return plural(t.pieces,'piece')+': '+ks.slice(0,6).map(k=>t.sizes[k]+' × '+mm(k)).join(', ')+(ks.length>6?', and '+(ks.length-6)+' more sizes':'');
+function cutTag(L){
+  if(L.cut>=L.pieces)return '<span class="tag green">Cut</span>';
+  return L.cut?'<span class="tag amber">'+L.cut+' of '+L.pieces+' cut</span>':'<span class="tag">Not cut yet</span>';
 }
-function cutTag(t){
-  if(t.held)return '<span class="tag amber">Item on hold</span>';
-  if(t.cut>=t.pieces)return '<span class="tag green">Cut</span>';
-  return t.cut?'<span class="tag amber">'+t.cut+' of '+t.pieces+' cut</span>':'<span class="tag">Not cut yet</span>';
+const shownLine=L=>S.show==='all'||!L.done||S.keep[L.key];
+// Layout A: one card per extrusion, one tick each
+function lineCard(L){
+  return '<div class="card'+(L.done?' done':'')+'"><div class="line"><span class="picslot" data-code="'+esc(L.ext)+'">'+pic(L.ext)+'</span><div class="grow"><div class="ch"><span class="code num">'+esc(L.ext)+'</span><span class="desc">'+esc(L.desc)+'</span></div>'+
+    '<div class="pcs"><span class="stn">'+esc(L.label)+'</span>'+(L.detail?' · '+esc(L.detail):'')+'</div>'+
+    '<div class="pcs num">'+plural(L.pieces,'piece')+' '+cutTag(L)+(L.doneN&&!L.done?' <span class="tag amber">'+L.doneN+' of '+L.items.length+' items done</span>':'')+(L.done&&L.by?' · done by '+esc(L.by):'')+'</div></div>'+
+    '<button class="tick'+(L.done?' on':'')+'" data-act="line" data-key="'+esc(L.key)+'" aria-pressed="'+L.done+'">'+(L.done?'Done ✓':'Mark done')+'</button></div></div>';
 }
-function taskCard(j,t){
-  const ops=t.ops.filter(o=>!S.stn||o.label===S.stn);
-  const vis=S.show==='todo'?ops.filter(o=>!isDone(j,t,o)||S.keep[dkey(j,t,o)]):ops;
-  if(!vis.length)return '';
-  const allDone=t.ops.every(o=>isDone(j,t,o));
-  return '<div class="card'+(allDone?' done':'')+'"><div class="chx"><span class="picslot" data-code="'+esc(t.ext)+'">'+pic(t.ext)+'</span><div class="grow"><div class="ch"><span class="code num">'+esc(t.ext)+'</span><span class="desc">'+esc(t.desc)+'</span><span class="use">'+cutTag(t)+'</span></div>'+
-    '<div class="pcs num">'+sizesHTML(t)+'</div>'+((t.rule.notes||'').trim()?'<div class="pcs" style="color:var(--amber)">Check: '+esc(t.rule.notes.trim())+'</div>':'')+'</div></div>'+
-    '<div class="ops">'+vis.map(o=>{const d=S.done[dkey(j,t,o)];
-      return '<div class="op"><div class="what"><div class="st">'+esc(o.label)+'</div>'+(o.detail?'<div class="dt">'+esc(o.detail)+'</div>':'')+(d&&d.done_by?'<div class="by">Done by '+esc(d.done_by)+'</div>':'')+'</div>'+
-        '<button class="tick'+(d?' on':'')+'" data-act="tick" data-i="'+esc(t.item)+'" data-e="'+esc(t.ext)+'" data-k="'+o.k+'" aria-pressed="'+!!d+'">'+(d?'Done ✓':'Mark done')+'</button></div>'}).join('')+'</div></div>';
+// Layout C: one card per station, a list to read, one button
+function stationCard(label,ls){
+  const done=ls.every(L=>L.done),pieces=ls.reduce((a,L)=>a+L.pieces,0),dn=ls.filter(L=>L.done).length;
+  return '<div class="card'+(done?' done':'')+'"><div class="sh"><h2>'+esc(label)+'</h2><span class="pcs num">'+plural(pieces,'piece')+' · '+dn+' of '+ls.length+' done</span>'+
+    '<button class="tick'+(done?' on':'')+'" data-act="stn" data-v="'+esc(label)+'" aria-pressed="'+done+'">'+(done?'All done ✓':'All done')+'</button></div><div class="rows">'+
+    ls.map(L=>'<button class="rw'+(L.done?' on':L.doneN?' part':'')+'" data-act="line" data-key="'+esc(L.key)+'" aria-pressed="'+L.done+'"><span class="bx">'+(L.done?'✓':L.doneN?L.doneN+'/'+L.items.length:'')+'</span><span class="picslot" data-code="'+esc(L.ext)+'" data-size="48">'+pic(L.ext,48)+'</span>'+
+      '<span class="c num">'+esc(L.ext)+'</span><span class="d">'+esc(L.desc)+(L.detail?' · '+esc(L.detail):'')+'</span><span class="q num">× '+L.pieces+'</span>'+(L.cut>=L.pieces?'':cutTag(L))+'</button>').join('')+'</div></div>';
 }
-S.keep={};
 function jobHTML(){
   const j=S.jobs.find(x=>x.id===S.jobId);if(!j){S.view='home';return homeHTML()}
-  const c=countJob(j.id),tasks=S.tasks[j.id]||[],gaps=S.gaps[j.id]||[];
-  let h='<div class="top"><button class="back" data-act="home" aria-label="Back to jobs">‹</button><div class="grow"><h1>'+esc(j.no||j.quote)+' · '+esc(j.title)+'</h1><div class="sub">'+(j.due?'Due '+esc(shortDate(j.due))+' · ':'')+'Machine and Prep</div></div></div>'+
-    '<div class="bar">'+chipsHTML([j.id])+'<div class="row"><b class="num">'+c.done+' of '+c.total+' done</b><div class="meter"><i style="width:'+(c.total?Math.round(100*c.done/c.total):0)+'%"></i></div>'+segHTML()+'</div></div><div class="main">';
-  let body='',last=null;
-  tasks.forEach(t=>{const card=taskCard(j.id,t);if(!card)return;
-    if(t.item!==last){last=t.item;body+='<div class="ih">Item '+itemNo(t.item)+'<small>'+esc(t.descr)+'</small></div>'}
-    body+=card});
-  if(!body)body='<div class="empty"><b>'+(c.total?'All done'+(S.stn?' at '+esc(S.stn):''):'Nothing here'+(S.stn?' for '+esc(S.stn):''))+'</b>'+(c.total?'Tap All to change a tick.':'No piece on this job needs it.')+'</div>';
-  if(gaps.length&&!S.stn)body+='<details class="gap"><summary>'+plural(gaps.length,'extrusion')+' on this job with no rule yet</summary><p class="pcs">These are not shown above because nobody has said what happens to them. Answer them on the Rules page.</p><ul>'+
+  const all=linesOf(j.id),cnc=S.sec==='CNC',c=countOf(all);
+  const steps=['machine','prep'].map(k=>({k:k,c:countOf(all.filter(L=>L.step===k))}));
+  if(!cnc&&!steps.find(x=>x.k===S.step).c.total){const other=steps.find(x=>x.c.total);if(other)S.step=other.k}
+  const mine=cnc?all:all.filter(L=>L.step===S.step);
+  let h='<div class="top"><button class="back" data-act="home" aria-label="Back to jobs">‹</button><div class="grow"><h1>'+esc(j.no||j.quote)+' · '+esc(j.title)+'</h1><div class="sub">'+(j.due?'Due '+esc(shortDate(j.due))+' · ':'')+(S.sec?esc(S.sec):'Every section')+'</div></div>'+layHTML()+'</div>'+
+    '<div class="bar">'+secChips([j.id])+
+    (cnc?'':'<div class="steps" style="margin-top:10px">'+steps.map((x,i)=>'<button class="step'+(S.step===x.k?' on':'')+(x.c.total&&x.c.done>=x.c.total?' fin':'')+'" data-act="step" data-v="'+x.k+'">'+(i+1)+'. '+STEPNAME[x.k]+'<span class="num">'+(x.c.total?x.c.done+' of '+x.c.total+' done':'nothing needed')+'</span></button>').join('')+'</div>')+
+    '<div class="row"><b class="num">'+c.done+' of '+c.total+' done</b><div class="meter"><i style="width:'+(c.total?Math.round(100*c.done/c.total):0)+'%"></i></div>'+segHTML()+'</div></div><div class="main">';
+  let body='';
+  if(S.lay==='A')body=mine.filter(shownLine).map(lineCard).join('');
+  else{
+    const order=[],by={};mine.forEach(L=>{if(!by[L.label]){by[L.label]=[];order.push(L.label)}by[L.label].push(L)});
+    body=order.filter(l=>S.show==='all'||by[l].some(L=>!L.done||S.keep[L.key])).map(l=>stationCard(l,by[l])).join('');
+  }
+  if(!body)body='<div class="empty"><b>'+(mine.length?'All done':'Nothing needed here')+'</b>'+(mine.length?'Tap All to change a tick.':'No piece in this section needs it on this job.')+'</div>';
+  const gaps=cnc?[]:(S.gaps[j.id]||[]).filter(g=>!S.sec||g.sec===S.sec);
+  if(gaps.length)body+='<details class="gap"><summary>'+plural(gaps.length,'extrusion')+' on this job with no rule yet</summary><p class="pcs">These are not shown above because nobody has said what happens to them. Answer them on the Rules page.</p><ul>'+
     gaps.map(g=>'<li><span class="num">'+esc(g.series)+' · '+esc(g.ext)+'</span> '+esc(g.desc)+' <span class="pcs">(Item '+itemNo(g.item)+', '+plural(g.pieces,'piece')+')</span></li>').join('')+'</ul></details>';
   return h+body+'</div>';
 }
@@ -346,33 +402,41 @@ function render(){
   if(!signedIn()||S.err==='signin'){app.innerHTML=loginHTML();fillNames();return}
   if(S.loading){app.innerHTML='<div class="top"><div class="grow"><h1>Machine and Prep</h1></div></div><div class="empty">Loading…</div>';return}
   if(S.err){app.innerHTML='<div class="top"><div class="grow"><h1>Machine and Prep</h1></div></div><div class="main"><div class="note red">'+esc(S.err)+'</div></div>';return}
-  const y=window.scrollY;
+  const y=window.scrollY,cx=($('.chips')||{}).scrollLeft||0;
   app.innerHTML=S.view==='job'?jobHTML():homeHTML();
   if(S.view==='job')loadShapes();
+  const ch=$('.chips');if(ch)ch.scrollLeft=cx;
   window.scrollTo(0,S.keepY?y:0);S.keepY=false;
 }
-async function tick(b){
-  const j=S.jobId,item=b.dataset.i,ext=b.dataset.e,k=b.dataset.k,key=j+'|'+item+'|'+ext+'|'+k,was=S.done[key];
-  S.keep[key]=true;S.keepY=true;
-  if(was){delete S.done[key];render();
-    try{await rest('mp_done?job_id=eq.'+j+'&item=eq.'+encodeURIComponent(item)+'&extrusion=eq.'+encodeURIComponent(ext)+'&station=eq.'+k,{method:'DELETE',headers:{Prefer:'return=minimal'}})}
-    catch(e){S.done[key]=was;S.keepY=true;render();toast('Not saved. Check the Wi-Fi.',true)}
-  }else{
-    const row={job_id:j,item:item,extrusion:ext,station:k,done_by:me().name||''};
-    S.done[key]=Object.assign({done_at:new Date().toISOString()},row);render();
-    try{await rest('mp_done?on_conflict=job_id,item,extrusion,station',{method:'POST',body:JSON.stringify(row),headers:{Prefer:'resolution=ignore-duplicates,return=minimal'}})}
-    catch(e){delete S.done[key];S.keepY=true;render();toast('Not saved. Check the Wi-Fi.',true)}
-  }
+// Tick or untick whole lines. A line stands for the same extrusion on several items, and mp_done keeps one row per item.
+async function setLines(ls,on){
+  const j=S.jobId,rows=[],undo={};
+  ls.forEach(L=>{S.keep[L.key]=true;L.items.forEach(it=>{const key=j+'|'+it+'|'+L.ext+'|'+L.k;
+    if(on&&!S.done[key]){undo[key]=null;const r={job_id:j,item:it,extrusion:L.ext,station:L.k,done_by:me().name||''};rows.push(r);S.done[key]=Object.assign({done_at:new Date().toISOString()},r)}
+    if(!on&&S.done[key]){undo[key]=S.done[key];rows.push({item:it,extrusion:L.ext,station:L.k});delete S.done[key]}})});
+  S.keepY=true;render();
+  if(!rows.length)return;
+  try{
+    if(on)await rest('mp_done?on_conflict=job_id,item,extrusion,station',{method:'POST',body:JSON.stringify(rows),headers:{Prefer:'resolution=ignore-duplicates,return=minimal'}});
+    else{
+      const groups={};rows.forEach(r=>{(groups[r.extrusion+'|'+r.station]=groups[r.extrusion+'|'+r.station]||[]).push(r)});
+      await Promise.all(Object.keys(groups).map(g=>{const rs=groups[g],list=rs.map(r=>'"'+String(r.item).replace(/["\\]/g,'')+'"').join(',');
+        return rest('mp_done?job_id=eq.'+j+'&extrusion=eq.'+encodeURIComponent(rs[0].extrusion)+'&station=eq.'+rs[0].station+'&item=in.('+encodeURIComponent(list)+')',{method:'DELETE',headers:{Prefer:'return=minimal'}})}));
+    }
+  }catch(e){Object.keys(undo).forEach(k=>{if(undo[k])S.done[k]=undo[k];else delete S.done[k]});S.keepY=true;render();toast('Not saved. Check the Wi-Fi.',true)}
 }
 document.addEventListener('click',function(ev){
   const b=ev.target.closest('[data-act]');if(!b)return;
   const a=b.dataset.act,v=b.dataset.v;
-  if(a==='stn'){S.stn=v;S.keep={};try{localStorage.setItem('wm_mp_station',v)}catch(e){}render()}
+  if(a==='sec'){S.sec=v;S.keep={};try{localStorage.setItem('wm_mp_section',v)}catch(e){}render()}
+  else if(a==='lay'){S.lay=v;S.keep={};S.keepY=true;try{localStorage.setItem('wm_mp_layout',v)}catch(e){}render()}
+  else if(a==='step'){S.step=v;S.keep={};render()}
   else if(a==='show'){S.show=v;S.keep={};render()}
-  else if(a==='open'){S.jobId=+b.dataset.id;S.view='job';S.keep={};render()}
-  else if(a==='home'){S.view='home';S.keep={};load(true)}
+  else if(a==='open'){S.jobId=+b.dataset.id;S.view='job';S.step='machine';S.keep={};render()}
+  else if(a==='home'){S.view='home';S.keep={};render();load(true)}
   else if(a==='reload'){load()}
-  else if(a==='tick'){tick(b)}
+  else if(a==='line'){const L=linesOf(S.jobId).find(x=>x.key===b.dataset.key);if(L)setLines([L],!L.done)}
+  else if(a==='stn'){const cnc=S.sec==='CNC',ls=linesOf(S.jobId).filter(L=>L.label===v&&(cnc||L.step===S.step));if(ls.length)setLines(ls,!ls.every(L=>L.done))}
 });
 document.addEventListener('submit',function(ev){if(ev.target.id==='login'){ev.preventDefault();doLogin()}});
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&signedIn()&&S.view==='home'&&S.at&&Date.now()-S.at>120000)load(true)});
