@@ -263,6 +263,8 @@ const STNNAME={punch:'Punch',cnc:'CNC',hand:'By hand'};
 const posHit=(want,pp)=>want.some(w=>new RegExp('\\b'+(w==='Rail'?'(mtg |side )?rail':w==='Horizontal'?'horiz(ontal)?':w==='Vertical'?'vert(ical)?':w)+'s?\\b','i').test(pp||''));
 function buildJob(job,bars,mill,opts,pcs){
   const by={},info=job.item_info||{},held=new Set(job.held_items||[]);
+  // Reveals (timber or special) are cut and handled in the reveal section, not here. Same test as the Saw Bench.
+  bars=bars.filter(b=>!(/^FJ |REVEAL/i.test(b.extrusion||'')||/reveal|primed pine/i.test(b.description||'')));
   bars.forEach(b=>{const dn=new Set(b.done_cuts||[]);(b.cuts||[]).forEach((c,i)=>{
     if(!c||!c.item)return;
     const key=c.item+'|'+b.extrusion,q=+c.qty||1;
