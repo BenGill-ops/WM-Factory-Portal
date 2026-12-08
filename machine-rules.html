@@ -84,6 +84,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .login select{min-height:52px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:#fff;font-size:1.05rem;width:100%}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:14px 20px;border-radius:12px;font-weight:600;z-index:20;max-width:92vw}
 .toast.bad{background:var(--red)}
+.posrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0 2px;font-weight:700;color:var(--muted)}
+.posrow small{flex-basis:100%;font-weight:600}
+.pos{min-height:40px;padding:4px 12px;border-radius:999px;border:2px solid var(--line);background:var(--surface);font-weight:700;color:var(--fg)}
+.pos.on{background:var(--fg);color:var(--surface);border-color:var(--fg)}
 </style>
 </head>
 <body>
@@ -205,6 +209,9 @@ async function doLogin(){
   }catch(e){fail('Could not sign in. Check the Wi-Fi and try again.')}
 }
 
+// Some extrusions are only machined in one position (82203 is punched as a sill, not as a head).
+const POSITIONS=['Sill','Head','Jamb','Stile','Rail','Mullion','Transom'];
+const posOf=r=>String(r.only_pos||'').split(',').map(x=>x.trim()).filter(Boolean);
 function extCard(r){
   const also=S.ext.filter(x=>x.extrusion===r.extrusion&&x.id!==r.id);
   const blankAlso=also.filter(x=>!extDone(x));
@@ -212,6 +219,7 @@ function extCard(r){
     '<div class="chx"><span class="picslot" data-code="'+esc(r.extrusion)+'">'+pic(r.extrusion)+'</span><div class="ch"><span class="code num">'+esc(r.extrusion)+'</span><span class="desc">'+esc(r.description||'')+'</span>'+
     '<span class="use num">'+Number(r.pieces||0).toLocaleString('en-AU')+' pieces on '+plural(r.quotes||0,'quote')+'</span></div></div>'+
     '<div class="togs">'+EXT_TOGS.map(t=>'<button class="tog'+(t[0]==='nothing'?' none':'')+(r[t[0]]?' on':'')+'" data-act="tog" data-id="'+r.id+'" data-f="'+t[0]+'" aria-pressed="'+!!r[t[0]]+'">'+t[1]+'</button>').join('')+'</div>'+
+    ((r.punch||r.cnc||r.hand||r.mohair||r.gasket||(r.prep_other||'').trim())?'<div class="posrow"><span>Only when it is used as</span>'+POSITIONS.map(p=>'<button class="pos'+(posOf(r).includes(p)?' on':'')+'" data-act="pos" data-id="'+r.id+'" data-v="'+p+'" aria-pressed="'+posOf(r).includes(p)+'">'+p+'</button>').join('')+'<small>'+(posOf(r).length?'Left off the list for any other position.':'None picked: it applies wherever the extrusion is used.')+'</small></div>':'')+
     '<div class="fields">'+EXT_TEXT.filter(t=>r[t[0]]).map(t=>'<label class="field">'+t[2]+'<input data-id="'+r.id+'" data-f="'+t[1]+'" value="'+esc(r[t[1]]||'')+'" list="dl_'+t[1]+'" autocomplete="off"></label>').join('')+
     '<label class="field">Other prep<input data-id="'+r.id+'" data-f="prep_other" value="'+esc(r.prep_other||'')+'" autocomplete="off" placeholder="Anything else run or fitted"></label>'+
     '<label class="field">Notes<input data-id="'+r.id+'" data-f="notes" value="'+esc(r.notes||'')+'" autocomplete="off" placeholder="Depends on handing, lock type…"></label></div>';
@@ -294,9 +302,14 @@ document.addEventListener('click',async function(ev){
     const p=save(r,patch);redrawCard(r);await p;if(S.bad[r.id])redrawCard(r);
     if(patch[f]){const t=EXT_TEXT.find(x=>x[0]===f);if(t){const i=document.querySelector('#c'+r.id+' input[data-f="'+t[1]+'"]');if(i&&!i.value)i.focus()}}
   }
+  else if(a==='pos'){
+    const r=find(b.dataset.id);if(!r)return;
+    const cur=posOf(r),nx=cur.includes(v)?cur.filter(x=>x!==v):POSITIONS.filter(x=>cur.includes(x)||x===v);
+    const p=save(r,{only_pos:nx.length?nx.join(','):null});redrawCard(r);await p;if(S.bad[r.id])redrawCard(r);
+  }
   else if(a==='copy'){
     const r=find(b.dataset.id);if(!r)return;
-    const patch={};EXT_TOGS.forEach(t=>{patch[t[0]]=!!r[t[0]]});['punch_detail','cnc_detail','hand_detail','prep_other','notes'].forEach(k=>{patch[k]=r[k]||null});
+    const patch={};EXT_TOGS.forEach(t=>{patch[t[0]]=!!r[t[0]]});['punch_detail','cnc_detail','hand_detail','prep_other','notes','only_pos'].forEach(k=>{patch[k]=r[k]||null});
     const others=S.ext.filter(x=>x.extrusion===r.extrusion&&x.id!==r.id&&!extDone(x));
     await Promise.all(others.map(x=>save(x,patch)));
     others.forEach(x=>{delete S.keep[x.id]});

@@ -257,7 +257,11 @@ function vqStation(ext,pp,op){
   return 'cnc';
 }
 const STNNAME={punch:'Punch',cnc:'CNC',hand:'By hand'};
-function buildJob(job,bars,mill,opts){
+// A card can be limited to the positions an extrusion is machined in ("only when used as Sill"). vQuote's
+// piece list says how many pieces of each extrusion an item has in each position. Where vQuote gives no
+// position for an item's pieces, the line still shows, so nothing is missed.
+const posHit=(want,pp)=>want.some(w=>new RegExp('\\b'+(w==='Rail'?'(mtg |side )?rail':w)+'\\b','i').test(pp||''));
+function buildJob(job,bars,mill,opts,pcs){
   const by={},info=job.item_info||{},held=new Set(job.held_items||[]);
   bars.forEach(b=>{const dn=new Set(b.done_cuts||[]);(b.cuts||[]).forEach((c,i)=>{
     if(!c||!c.item)return;
@@ -273,6 +277,17 @@ function buildJob(job,bars,mill,opts){
     const r=S.rules[t.series+'|'+t.ext];
     if(!answered(r)){gaps.push(t);return}
     t.ops=opsOf(r);
+    const want=String(r.only_pos||'').split(',').map(x=>x.trim()).filter(Boolean);
+    if(want.length){
+      const base=(String(t.ext).match(/^\d{5}/)||[t.ext])[0];
+      const rows=((pcs||{})[itemNo(t.item)]||[]).filter(x=>(String(x.extrusion).match(/^\d{5}/)||[x.extrusion])[0]===base&&x.piece_pos);
+      if(rows.length){
+        const n=rows.filter(x=>posHit(want,x.piece_pos)).reduce((a,x)=>a+(+x.qty||0),0);
+        if(!n)return;                                        // this item only uses it in other positions
+        t.cut=t.cut>=t.pieces?n:Math.min(t.cut,n);t.pieces=n;t.sizes={};
+        t.ops.forEach(o=>{o.detail=(o.detail?o.detail+' · ':'')+want.join(' and ').toLowerCase()+' only'});
+      }else t.ops.forEach(o=>{o.detail=(o.detail?o.detail+' · ':'')+'only when used as '+want.join(' or ').toLowerCase()+' (check which)'});
+    }
     // where vQuote lists this item's machining, its lock work replaces any lock-type CNC answer from the rules page
     if(vqItems[itemNo(t.item)])t.ops=t.ops.filter(o=>!(o.k==='cnc'?CNCWORK.test(o.detail||'lock'):(o.k==='hand'||o.k==='punch')&&CNCWORK.test(o.detail||'')));
     if(t.ops.length)tasks.push(t);
@@ -318,14 +333,14 @@ async function load(quiet){
     const board=await rest('saw_board?stage=eq.3&saw_job_id=not.is.null&select=job_number,title,customer,due_date,saw_job_id&limit=500')||[];
     const seen={},rows=[];board.forEach(b=>{if(!seen[b.saw_job_id]){seen[b.saw_job_id]=1;rows.push(b)}});
     const ids=rows.map(r=>r.saw_job_id);
-    let jobs=[],bars=[],done=[],rules=[],mill=[],opts=[],tpl=[];
+    let jobs=[],bars=[],done=[],rules=[],mill=[],opts=[],tpl=[],pcs=[];
     if(ids.length){
       const inl='in.('+ids.join(',')+')';
       [jobs,bars,done,rules]=await Promise.all([
         rest('saw_jobs?id='+inl+'&select=id,quote_num,job_number,title,item_info,held_items'),
         restAll('saw_bars?job_id='+inl+'&select=id,job_id,extrusion,description,cuts,done_cuts&order=id'),
         restAll('mp_done?job_id='+inl+'&select=job_id,item,extrusion,station,done_by,done_at&order=done_at'),
-        restAll('mp_extrusion_rules?select=series,extrusion,punch,punch_detail,cnc,cnc_detail,hand,hand_detail,mohair,gasket,nothing,prep_other,notes,checked_by&order=id')]);
+        restAll('mp_extrusion_rules?select=series,extrusion,punch,punch_detail,cnc,cnc_detail,hand,hand_detail,mohair,gasket,nothing,prep_other,notes,checked_by,only_pos&order=id')]);
       const qs=[...new Set((jobs||[]).map(j=>String(j.quote_num||'')).filter(q=>/^\d{1,9}$/.test(q)))];
       if(qs.length){
         // vQuote's machining list and lock options. If these cannot be read the page still works from the rules.
@@ -333,10 +348,12 @@ async function load(quiet){
           restAll('vquote_milling?quote_num=in.('+qs.join(',')+')&select=quote_num,pos,op_code,op_descr,extrusion,piece_pos,x_mm,mil_count&order=bom_mil_id'),
           restAll('vquote_item_opts?quote_num=in.('+qs.join(',')+')&select=quote_num,pos,hand_code,hand,lock_type,lock_height_mm'),
           restAll('cnc_template_pieces?select=extrusion,ext_base,descr,cnc_templates(name,folder)&order=id')])}catch(e){mill=[];opts=[];tpl=[]}
+        try{pcs=await restAll('vquote_piece_pos?quote_num=in.('+qs.join(',')+')&select=quote_num,pos,extrusion,piece_pos,qty&order=quote_num,pos')}catch(e){pcs=[]}
       }
     }
     S.tpl={};(tpl||[]).forEach(p=>{(S.tpl[p.ext_base]=S.tpl[p.ext_base]||[]).push({ext:p.extrusion,descr:p.descr||'',tpl:(p.cnc_templates&&p.cnc_templates.name)||'',folder:(p.cnc_templates&&p.cnc_templates.folder)||''})});
-    const millBy={},optBy={};
+    const millBy={},optBy={},pcsBy={};
+    (pcs||[]).forEach(x=>{const q=pcsBy[x.quote_num]||(pcsBy[x.quote_num]={});(q[x.pos]=q[x.pos]||[]).push(x)});
     (mill||[]).forEach(m=>{(millBy[m.quote_num]=millBy[m.quote_num]||[]).push(m)});
     (opts||[]).forEach(o=>{(optBy[o.quote_num]=optBy[o.quote_num]||{})[o.pos]=o});
     S.rules={};(rules||[]).forEach(r=>{S.rules[r.series+'|'+r.extrusion]=r});
@@ -344,7 +361,7 @@ async function load(quiet){
     const barsBy={};(bars||[]).forEach(b=>{(barsBy[b.job_id]=barsBy[b.job_id]||[]).push(b)});
     const jb={};(jobs||[]).forEach(j=>{jb[j.id]=j});
     S.tasks={};S.gaps={};
-    S.jobs=rows.filter(r=>jb[r.saw_job_id]).map(r=>{const j=jb[r.saw_job_id],b=buildJob(j,barsBy[j.id]||[],millBy[j.quote_num]||[],optBy[j.quote_num]||{});S.tasks[j.id]=b.tasks;S.gaps[j.id]=b.gaps;
+    S.jobs=rows.filter(r=>jb[r.saw_job_id]).map(r=>{const j=jb[r.saw_job_id],b=buildJob(j,barsBy[j.id]||[],millBy[j.quote_num]||[],optBy[j.quote_num]||{},pcsBy[j.quote_num]||{});S.tasks[j.id]=b.tasks;S.gaps[j.id]=b.gaps;
       return{id:j.id,no:r.job_number||j.job_number||'',title:r.title||j.title||'',due:r.due_date||'',quote:j.quote_num}});
     S.jobs.sort((a,b)=>String(a.due||'9999').localeCompare(String(b.due||'9999'))||String(a.no).localeCompare(String(b.no)));
     S.err='';S.at=new Date();
