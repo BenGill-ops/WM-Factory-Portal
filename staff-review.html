@@ -494,12 +494,7 @@ app.addEventListener('click',async ev=>{
   if(act==='back'){openId=null;showAdmin()}
   else if(act==='print')window.print();
   else if(act==='refresh'){await loadAdmin();showAdmin()}
-  else if(act==='preview'){
-    app.className='';
-    app.innerHTML=mast('This is what the floor staff see. Nothing you tick here is saved.')+`<div class="btns" style="margin:14px 0"><button class="btn sm" data-act="back">‹ Back to the answers</button></div><form id="form" novalidate>${formHTML()}</form>`;
-    const f=document.getElementById('form');const up=()=>PARTS.forEach(p=>p.qs.forEach(q=>{if(q.when)f.querySelector(`[data-q="${q.id}"]`).hidden=!q.when(collect(f))}));
-    up();f.addEventListener('change',up);
-  }
+  else if(act==='preview')showPreview(true);
   else if(act==='copy'){
     const t=personText(openId);
     try{await navigator.clipboard.writeText(t);msg.textContent='Copied.'}catch(e){msg.textContent='Could not copy on this device. Use Print instead.'}
@@ -511,6 +506,14 @@ app.addEventListener('click',async ev=>{
     catch(e){b.disabled=false;msg.textContent='Could not reopen it: '+e.message}
   }
 });
+// The questions with nothing saved: for admins, and for anyone opening staff-review.html?preview to check the wording.
+function showPreview(canGoBack){
+  app.className='';
+  app.innerHTML=mast('This is what the floor staff see. Nothing you tick here is saved.')+(canGoBack?'<div class="btns" style="margin:14px 0"><button class="btn sm" data-act="back">‹ Back to the answers</button></div>':'')+`<form id="form" novalidate>${formHTML()}</form>`;
+  const f=document.getElementById('form');
+  const up=()=>{const d=collect(f);PARTS.forEach(p=>p.qs.forEach(q=>{if(q.when)f.querySelector(`[data-q="${q.id}"]`).hidden=!q.when(d)}))};
+  up();f.addEventListener('change',up);
+}
 async function loadAdmin(){
   const got=await Promise.all([
     db('team_members?select=id,name,role_level,is_shared_login&is_active=eq.true&order=name'),
@@ -521,6 +524,7 @@ async function loadAdmin(){
 /* ===== Start ===== */
 (async function start(){
   const u=me();
+  if(/[?&]preview\b/.test(location.search)){showPreview(false);return}
   if(!signedIn()||!u.id){
     app.innerHTML=mast('Sign in to the Factory Portal first.')+`<div class="note"><h2>You are not signed in</h2><div>Sign in to the portal with your own login, then open <strong>Staff Review</strong> from the menu.</div><div class="btns" style="margin-top:12px"><a class="btn go" href="index.html#review" target="_top">Go to the portal</a></div></div>`;
     return;
