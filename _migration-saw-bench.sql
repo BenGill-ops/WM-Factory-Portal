@@ -595,3 +595,16 @@ create trigger saw_pick_line_stocked before insert on public.saw_pick_lines
 --     page are dropped for that item; other CNC answers (rail holes, drainage) stay.
 --   The CNC programs on the NAS (\\WM-NAS\Public\CAM\LDT\AWS, 4,204 .ldt files) use the old VX/CX names.
 --     vQuote's newer MX codes have no program of the same name, so programs are not matched by name.
+
+-- ── 8 Dec 2026 (later): "only when used as", Pick Stock sign-off, auto on pick sheet sent ───
+-- Already applied to the live database.
+--   mp_extrusion_rules.only_pos: comma list of Sill, Head, Jamb, Stile, Rail, Mullion, Transom; null = always.
+--     Ben: 82203 (600 series) is punched as a sill, not as a head.
+--   vquote_piece_pos: pieces per item by extrusion and position from vQuote BOM_PIECE (vquote-milling-sync.ps1).
+--     Machine and Prep counts only the pieces in the wanted positions; where vQuote gives no position for an
+--     item's pieces the line still shows, marked "check which".
+--   44 rule cards auto-filled from vQuote's machining list (note "Auto-filled from vQuote 8 Dec. To check.").
+--   esp_write_requests.kind now also allows 'pick_claim' (esp-pick-claim.ps1: one claim taking the job's
+--     Pick Stock task to 100%, under whoever sent the pick sheet).
+--   Trigger saw_queue_pick_sent on saw_jobs: when pick_sent_at is first set, queues stock_tick and pick_claim
+--     (apply, auto). Switch: app_config 'pick_send_auto' = on | off.
