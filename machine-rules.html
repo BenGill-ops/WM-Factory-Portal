@@ -210,7 +210,7 @@ async function doLogin(){
 }
 
 // Some extrusions are only machined in one position (82203 is punched as a sill, not as a head).
-const POSITIONS=['Sill','Head','Jamb','Stile','Rail','Mullion','Transom'];
+const POSITIONS=['Sill','Head','Jamb','Stile','Rail','Mullion','Transom','Horizontal','Vertical'];
 const posOf=r=>String(r.only_pos||'').split(',').map(x=>x.trim()).filter(Boolean);
 function extCard(r){
   const also=S.ext.filter(x=>x.extrusion===r.extrusion&&x.id!==r.id);
