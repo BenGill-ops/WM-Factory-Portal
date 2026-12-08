@@ -260,7 +260,7 @@ const STNNAME={punch:'Punch',cnc:'CNC',hand:'By hand'};
 // A card can be limited to the positions an extrusion is machined in ("only when used as Sill"). vQuote's
 // piece list says how many pieces of each extrusion an item has in each position. Where vQuote gives no
 // position for an item's pieces, the line still shows, so nothing is missed.
-const posHit=(want,pp)=>want.some(w=>new RegExp('\\b'+(w==='Rail'?'(mtg |side )?rail':w)+'s?\\b','i').test(pp||''));
+const posHit=(want,pp)=>want.some(w=>new RegExp('\\b'+(w==='Rail'?'(mtg |side )?rail':w==='Horizontal'?'horiz(ontal)?':w==='Vertical'?'vert(ical)?':w)+'s?\\b','i').test(pp||''));
 function buildJob(job,bars,mill,opts,pcs){
   const by={},info=job.item_info||{},held=new Set(job.held_items||[]);
   bars.forEach(b=>{const dn=new Set(b.done_cuts||[]);(b.cuts||[]).forEach((c,i)=>{
