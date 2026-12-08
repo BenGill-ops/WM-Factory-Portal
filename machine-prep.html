@@ -330,7 +330,7 @@ const countOf=ls=>({total:ls.length,done:ls.filter(L=>L.done).length});
 async function load(quiet){
   if(!quiet){S.loading=true;render()}
   try{
-    const board=await rest('saw_board?stage=eq.3&saw_job_id=not.is.null&select=job_number,title,customer,due_date,saw_job_id&limit=500')||[];
+    const board=await rest('saw_board?stage=eq.3&saw_job_id=not.is.null&select=job_number,title,customer,due_date,saw_job_id,cut_std,cut_claimed&limit=500')||[];
     const seen={},rows=[];board.forEach(b=>{if(!seen[b.saw_job_id]){seen[b.saw_job_id]=1;rows.push(b)}});
     const ids=rows.map(r=>r.saw_job_id);
     let jobs=[],bars=[],done=[],rules=[],mill=[],opts=[],tpl=[],pcs=[];
@@ -361,7 +361,10 @@ async function load(quiet){
     const barsBy={};(bars||[]).forEach(b=>{(barsBy[b.job_id]=barsBy[b.job_id]||[]).push(b)});
     const jb={};(jobs||[]).forEach(j=>{jb[j.id]=j});
     S.tasks={};S.gaps={};
-    S.jobs=rows.filter(r=>jb[r.saw_job_id]).map(r=>{const j=jb[r.saw_job_id],b=buildJob(j,barsBy[j.id]||[],millBy[j.quote_num]||[],optBy[j.quote_num]||{},pcsBy[j.quote_num]||{});S.tasks[j.id]=b.tasks;S.gaps[j.id]=b.gaps;
+    S.jobs=rows.filter(r=>jb[r.saw_job_id]).map(r=>{const j=jb[r.saw_job_id],b=buildJob(j,barsBy[j.id]||[],millBy[j.quote_num]||[],optBy[j.quote_num]||{},pcsBy[j.quote_num]||{});
+      // Cut signed off in full in ESP (jobs cut before the Saw Bench ticks were in use): everything counts as cut
+      if(+r.cut_std>0&&+r.cut_claimed>=+r.cut_std)b.tasks.forEach(t=>{t.cut=t.pieces});
+      S.tasks[j.id]=b.tasks;S.gaps[j.id]=b.gaps;
       return{id:j.id,no:r.job_number||j.job_number||'',title:r.title||j.title||'',due:r.due_date||'',quote:j.quote_num}});
     S.jobs.sort((a,b)=>String(a.due||'9999').localeCompare(String(b.due||'9999'))||String(a.no).localeCompare(String(b.no)));
     S.err='';S.at=new Date();
