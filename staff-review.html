@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pay and Performance Review — Window Makers</title>
+<!--
+  Factory pay and performance review questionnaire (8 Dec 2026).
+  Shown inside the portal's "Staff Review" page in a frame, and can be opened on its own at /staff-review.html.
+  - Same sign-in as the portal (wm_session / wm_user in localStorage). Each person's answers are saved against
+    their own login in the staff_reviews table as they go, so they can stop and pick it up on another device.
+  - Floor staff (team members and supervisors) get the questionnaire. Admins (Ben and the Directors login) get the
+    answers. Managers who are not admins see neither. The database enforces this (_migration-staff-review.sql);
+    the checks in this file only decide what to draw.
+  - Questions live in PARTS below. To run it again next year, change ROUND: old answers stay under the old label.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caladea:wght@400;700&family=Carlito:wght@400;700&display=swap">
+<style>
+:root{
+  --bone:#F2EEE3; --bone-2:#e7e2d6; --ironbark:#29261F; --eucalypt:#5F6E52; --eucalypt-dark:#48543d;
+  --forest:#2D3A30; --sandstone:#C7BDA9; --clay:#A8694B; --greybrown:#6b6655; --line:#ddd6c4; --text:#353127;
+  --sans:Carlito,Calibri,system-ui,-apple-system,"Segoe UI",sans-serif; --serif:Caladea,Cambria,Georgia,serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bone);color:var(--text);font-family:var(--sans);font-size:17px;line-height:1.45;-webkit-tap-highlight-color:transparent}
+#app{max-width:760px;margin:0 auto;padding:0 14px 120px}
+#app.wide{max-width:1000px}
+.mast{background:var(--forest);color:var(--bone);margin:0 -14px;padding:22px 18px 20px}
+.mast .brand{font-weight:700;letter-spacing:.28em;text-transform:uppercase;font-size:12px;color:var(--sandstone)}
+.mast h1{font-family:var(--serif);font-weight:400;font-size:30px;line-height:1.15;margin:8px 0 6px}
+.mast p{margin:0;color:var(--sandstone)}
+.intro{padding:16px 0;border-bottom:1px solid var(--line);color:var(--greybrown);display:grid;gap:8px}
+.intro strong{color:var(--ironbark)}
+.part{padding-top:30px;display:grid;gap:12px}
+.eyebrow{font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--eucalypt-dark)}
+h2{font-family:var(--serif);font-weight:400;font-size:26px;line-height:1.2;margin:0;color:var(--ironbark)}
+.part>p{margin:0;color:var(--greybrown)}
+.q{background:#fff;border:1px solid var(--line);border-left:4px solid var(--eucalypt);padding:14px 14px 16px;display:grid;gap:10px;min-width:0}
+.q[hidden]{display:none}
+.q h3{font-size:18px;line-height:1.3;margin:0;color:var(--ironbark)}
+.hint{font-size:15px;color:var(--greybrown);margin:-4px 0 0}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{position:relative;display:inline-flex;cursor:pointer}
+.opt input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.opt span{display:flex;align-items:center;min-height:46px;padding:8px 14px;border:1px solid var(--sandstone);background:var(--bone);font-size:16px;line-height:1.25}
+.opt input:checked+span{background:var(--forest);border-color:var(--forest);color:var(--bone);font-weight:700}
+.opt input:focus-visible+span{outline:3px solid var(--eucalypt);outline-offset:2px}
+.opt input:disabled+span{opacity:.75;cursor:default}
+.rows{display:grid}
+.row{display:grid;grid-template-columns:1fr auto;gap:8px 14px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0;padding-top:0}
+.row .opts{flex-wrap:nowrap;gap:6px}
+.row .opt span{width:46px;padding:0;justify-content:center}
+.key{font-size:14px;color:var(--greybrown);margin:0}
+textarea,input[type=text]{width:100%;font:inherit;color:inherit;background:var(--bone);border:1px solid var(--sandstone);padding:10px 12px;border-radius:0}
+textarea{min-height:92px;resize:vertical}
+textarea:focus-visible,input[type=text]:focus-visible,button:focus-visible{outline:3px solid var(--eucalypt);outline-offset:2px}
+.warn{font-size:15px;color:var(--clay);margin:0;font-weight:700}
+.warn:empty{display:none}
+.finish{margin-top:36px;background:var(--forest);color:var(--bone);padding:22px 18px 24px;display:grid;gap:12px}
+.finish h2{color:var(--bone)}
+.finish p{margin:0;color:var(--sandstone)}
+.btn{font:inherit;font-weight:700;border-radius:0;cursor:pointer;min-height:48px;padding:10px 18px;border:1px solid var(--sandstone);background:#fff;color:var(--ironbark);display:inline-flex;align-items:center;gap:8px}
+.btn.go{background:var(--eucalypt);border-color:var(--eucalypt);color:#fff}
+.btn.go:active{background:var(--eucalypt-dark)}
+.btn.sm{min-height:40px;padding:6px 12px;font-size:15px}
+.btn[disabled]{opacity:.55;cursor:default}
+.btns{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:8px 14px calc(8px + env(safe-area-inset-bottom));z-index:5}
+.bar .in{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:12px;font-size:15px}
+.bar .prog{flex:1;height:8px;background:var(--bone);border:1px solid var(--line)}
+.bar .prog i{display:block;height:100%;background:var(--eucalypt);width:0}
+.bar .saved{min-width:7.5em;text-align:right;color:var(--greybrown)}
+.bar .saved.bad{color:var(--clay);font-weight:700}
+.note{background:#fff;border:1px solid var(--line);border-left:4px solid var(--clay);padding:14px;margin-top:18px}
+.note.ok{border-left-color:var(--eucalypt)}
+.note h2{font-size:22px;margin-bottom:4px}
+.sub{color:var(--greybrown)}
+/* answers (admins) */
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 12px}
+.tabs .btn.on{background:var(--forest);border-color:var(--forest);color:var(--bone)}
+table.list{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line)}
+table.list th,table.list td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+table.list th{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--greybrown);background:#faf8f2}
+.pill{display:inline-block;padding:2px 10px;font-size:14px;font-weight:700;border:1px solid var(--sandstone);background:var(--bone)}
+.pill.done{background:var(--eucalypt);border-color:var(--eucalypt);color:#fff}
+.pill.part{background:#f5e6dc;border-color:var(--clay);color:#7a4a32}
+.ans{background:#fff;border:1px solid var(--line);padding:6px 14px 12px;margin-bottom:12px}
+.ans h3{font-family:var(--serif);font-weight:400;font-size:22px;margin:12px 0 4px;color:var(--ironbark)}
+.ans .qa{padding:8px 0;border-top:1px solid var(--line);break-inside:avoid}
+.ans .qa:first-of-type{border-top:0}
+.ans .qq{font-size:15px;color:var(--greybrown)}
+.ans .aa{font-weight:700;color:var(--ironbark);white-space:pre-wrap}
+.ans .aa.none{font-weight:400;color:#a39d8b}
+.gr{display:grid;grid-template-columns:1fr auto;gap:2px 14px;font-size:16px}
+.gr b{font-variant-numeric:tabular-nums}
+.meter{display:inline-block;width:90px;height:8px;background:var(--bone);border:1px solid var(--line);vertical-align:middle;margin-right:8px}
+.meter i{display:block;height:100%;background:var(--eucalypt)}
+.meter.low i{background:var(--clay)}
+@media (max-width:560px){
+  .row{grid-template-columns:1fr}.row .opt{flex:1}.row .opt span{width:100%}
+  .mast h1{font-size:26px}
+}
+@media print{
+  body{background:#fff;font-size:11pt}#app{max-width:none;padding:0}.noprint,.bar{display:none!important}
+  .mast{background:#fff;color:#000;margin:0;padding:0 0 8px}.mast p,.mast .brand{color:#444}.ans{border:0;padding:0}
+}
+</style>
+</head>
+<body>
+<div id="app"><p class="sub" style="padding-top:20px">Loading…</p></div>
+<script>
+const SB='https://souwlbqovhhmjrfpxunv.supabase.co';
+const ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNvdXdsYnFvdmhobWpyZnB4dW52Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg0NDMyMjksImV4cCI6MjA5NDAxOTIyOX0.Oo31KVEnbAUwJFwK54TEspRAOI6yLCmFGJxcqcIKhHY';
+const ROUND='Dec 2026';   // one set of answers per person per round
+
+/* ===== The questions =====
+   t: single (pick one), multi (pick several; max limits it), grid (1 to 5 per row), text (optional typing).
+   other:1 adds an "Other" box. free adds a type-your-own box. when(d) hides a question until it applies.
+   Ids are what is stored, so reword freely but do not reuse an id for a different question. */
+const AREAS=['Saw','Machine and prep','CNC','Window assembly','Door assembly','Commercial framing (400 and 600 series)','Glazing','Reveals and timber','Screens','Goods in and stores','Deliveries and site work'];
+const delOn=d=>!!d.deldo&&d.deldo!=='No';
+const PARTS=[
+ {title:'Your work this year', lead:'How you think the last 12 months went for you on the floor.', qs:[
+  {id:'overall', t:'single', q:'Overall, how would you rate your own work this year?', o:['Excellent','Good','Solid','Up and down','Below what I expect of myself']},
+  {id:'selfgrid', t:'grid', q:'Rate yourself on each of these.', key:'1 = needs a lot of work, 3 = solid, 5 = a real strength', rows:[
+    ['quality','Getting it right first time'],
+    ['pace','Keeping up with the job times'],
+    ['paperwork','Reading cut sheets, drawings and job paperwork'],
+    ['checks','Checking my own work before it moves on'],
+    ['tools','Looking after tools, machines and materials'],
+    ['clean','Cleaning as I go'],
+    ['safe','Working safely'],
+    ['crew','Working with the rest of the crew'],
+    ['ready','Turning up on time and ready to go'],
+    ['initiative','Sorting problems out without being asked']]},
+  {id:'areas', t:'multi', q:'Which areas do you mostly work in?', hint:'Pick any that apply.', o:AREAS},
+  {id:'proud', t:'text', q:'What job or piece of work are you most proud of this year?'},
+  {id:'workload', t:'single', q:'How is your workload?', o:['Far too much','A bit too much','About right','Could take on more','Not enough to do']}
+ ]},
+ {title:'Lean', lead:'Small improvements that take the waste out of the day: walking, waiting, searching, rework.', qs:[
+  {id:'lean', t:'single', q:'Is lean really being used on the factory floor?', o:['Yes, it is part of how we work every day','In some areas, not others','It is talked about but not really done','No, it is not happening','I am not sure what lean means for us']},
+  {id:'leanblock', t:'multi', q:'What stops you logging more lean improvements on the portal?', hint:'Pick any that apply.', o:['Too busy getting jobs out','I am not sure what counts','I run out of ideas','I forget to log them','Ideas go in but nothing happens','I do not see the point','Nothing, I log them regularly'], other:1},
+  {id:'leanwaste', t:'multi', max:3, q:'Where do you lose the most time in a normal day?', hint:'Pick up to three.', o:['Looking for tools','Looking for materials or parts','Walking back and forth','Waiting on the stage before me','Waiting on answers from the office','Fixing mistakes','Moving things out of the way','Setting up machines','Handling the same thing twice','I do not lose much time'], other:1},
+  {id:'leanhelp', t:'multi', max:3, q:'What would get more lean happening?', hint:'Pick up to three.', o:['Short hands-on training on the floor','A five-minute improvement huddle each week','Time set aside each week for improvements','One person responsible for driving it','A board on the floor showing ideas and progress','Rewarding good ideas','Managers leading by example','Seeing my ideas actually get done'], other:1},
+  {id:'leanidea', t:'text', q:'What is one lean improvement we could make in your area in the next month?'}
+ ]},
+ {title:'Clean as you go', lead:'A clean factory is safer, faster and better for quality. Tell us how we are really going.', qs:[
+  {id:'cleangrid', t:'grid', q:'How well do we do each of these?', key:'1 = poor, 3 = OK, 5 = excellent', rows:[
+    ['bench','Benches and work areas kept clear during the day'],
+    ['swarf','Offcuts and swarf cleared as they are made'],
+    ['tools','Tools put back where they live'],
+    ['walkways','Walkways and exits kept clear'],
+    ['bins','Bins, racks and trolleys emptied before they overflow'],
+    ['endday','End-of-day clean-up'],
+    ['shared','Shared areas (lunch room, toilets, yard)']]},
+  {id:'cleanown', t:'single', q:'How often do you clean as you go, rather than leaving it to the end?', o:['Always','Most of the time','When I get a chance','Rarely']},
+  {id:'cleanblock', t:'multi', q:'What gets in the way of cleaning as you go?', hint:'Pick any that apply.', o:['Too busy getting jobs out','No set place for things','Not enough bins, brooms or vacuums','Some people leave it for others','Not enough space','Nobody checks','It is not clear whose job it is','Nothing, it works well'], other:1},
+  {id:'cleanidea', t:'text', q:'Which area is the worst, and what would fix it?'}
+ ]},
+ {title:'Training and skills', lead:'Where you feel solid, where there are gaps, and what you want to learn next.', qs:[
+  {id:'trained', t:'single', q:'How well trained do you feel for the work you are given?', o:['Fully trained','Mostly, with a few gaps','There are real gaps','I often work it out as I go']},
+  {id:'gaps', t:'multi', q:'Where do you need more training or a refresher for the work you do now?', hint:'Pick any that apply.', o:['Reading cut sheets and drawings','Product knowledge (AWS series and hardware)','Saw','Machine and prep','CNC','Window assembly','Door assembly','Commercial framing','Glazing and glass handling','Screens','Quality checks: what to look for','Machine set-up and maintenance','Using the portal and tablets','Manual handling','None, I am right'], other:1},
+  {id:'learn', t:'multi', max:3, q:'What would you most like to learn next?', hint:'Pick up to three.', o:['Saw','Machine and prep','CNC','Window assembly','Door assembly','Commercial framing','Glazing','Reveals and timber','Screens','Deliveries and site work','Forklift or other tickets','First aid','Leading a team','Nothing new right now'], other:1},
+  {id:'trainhow', t:'single', q:'How do you learn best?', o:['Shown on the job by someone experienced','Step-by-step SOP with photos','Short videos','A proper course','A mix of these']},
+  {id:'sops', t:'single', q:'Have you used the SOP Library on the portal?', o:['Yes, and it helps','Yes, but it needs work','I have looked once','No']},
+  {id:'newstart', t:'text', q:'What should we teach new starters better?', hint:'Think back to what you had to work out for yourself.'}
+ ]},
+ {title:'What you want', lead:'What matters to you over the next year or two.', qs:[
+  {id:'satisfaction', t:'single', q:'How do you feel about working here right now?', o:['Love it','Happy','It is OK','Frustrated','Thinking about moving on']},
+  {id:'priorities', t:'multi', max:3, q:'What matters most to you over the next 12 months?', hint:'Pick up to three.', o:['A higher hourly rate','A bonus tied to results','Learning new stages or products','Tickets and licences','More responsibility','More overtime available','Less overtime','Better tools and machinery','Clearer job paperwork','Being recognised for good work','Job security'], other:1},
+  {id:'future', t:'single', q:'Where would you like to be in two to three years?', o:['Same job, doing it better','Skilled across more stages','Leading hand or supervisor','A different role (office, estimating or site)','Not sure yet']}
+ ]},
+ {title:'The factory', lead:'You see how jobs really run. Tell us where we can do better.', qs:[
+  {id:'facgrid', t:'grid', q:'How well do we do each of these?', key:'1 = poor, 3 = OK, 5 = excellent', rows:[
+    ['paperwork','Cut sheets and drawings being right and clear'],
+    ['materials','Materials and glass here when we need them'],
+    ['machines','Tools and machines working properly'],
+    ['layout','Factory layout and space'],
+    ['planning','Knowing what is next and when it is due'],
+    ['quality','Catching mistakes before they leave the factory'],
+    ['safety','Safety'],
+    ['office','Communication between office and floor'],
+    ['morale','Team morale']]},
+  {id:'holdup', t:'single', q:'What holds your jobs up most often?', o:['Waiting on materials or glass','Wrong or unclear paperwork','Sizes changing after we start','Machine or tool breakdowns','Waiting on the stage before me','Mistakes and rework','Not enough hands','Not enough space'], other:1},
+  {id:'rework', t:'multi', max:3, q:'When something has to be redone, what is usually behind it?', hint:'Pick up to three.', o:['Wrong sizes or details on the paperwork','Cutting or machining errors','Assembly errors','Damage in handling or storage','Rushing','Faulty material or glass from the supplier','Not trained on that product','Nobody checked it'], other:1},
+  {id:'onething', t:'text', q:'If you could change one thing in the factory tomorrow, what would it be?'},
+  {id:'unsafe', t:'text', q:'Is there anything on the floor you think is unsafe or an accident waiting to happen?'}
+ ]},
+ {title:'Deliveries', lead:'For anyone who drives or helps on delivery runs.', qs:[
+  {id:'deldo', t:'single', q:'Do you drive or help on deliveries?', o:['Yes, most weeks','Sometimes','No']},
+  {id:'delgrid', t:'grid', when:delOn, q:'How well does each of these work?', key:'1 = poor, 3 = OK, 5 = excellent', rows:[
+    ['ready','Loads ready when it is time to leave'],
+    ['loaded','Loaded safely and in drop order'],
+    ['run','Run planning: order of drops and time allowed'],
+    ['details','Address, contact and site notes on the delivery board'],
+    ['access','Site access and somewhere safe to unload'],
+    ['hands','Enough hands to unload'],
+    ['vehicle','Condition of the truck, ute and trailer'],
+    ['gear','Straps, racks, A-frames and padding'],
+    ['signoff','Customer sign-off and photos on the portal']]},
+  {id:'delissue', t:'multi', max:3, when:delOn, q:'What causes the most trouble on delivery days?', hint:'Pick up to three.', o:['Load not ready','Items missing or left behind','Damage in transit','Wrong or missing site details','Nobody on site','Access or parking','Heavy units and not enough hands','Runs planned too tight','Customer not expecting us','Vehicle problems'], other:1},
+  {id:'delsafe', t:'single', when:delOn, q:'Do you feel safe loading, driving and unloading?', o:['Always','Mostly','Sometimes not','Often not']},
+  {id:'delgear', t:'text', when:delOn, q:'Is anything wrong with the vehicles or the gear?'},
+  {id:'delidea', t:'text', when:delOn, q:'What one thing would make delivery days run better?'}
+ ]},
+ {title:'Pay', lead:'So we know what you are expecting before we talk.', qs:[
+  {id:'payfair', t:'single', q:'How does your current pay compare with the job you do?', o:['Well below','A bit below','About right','Above']},
+  {id:'expect', t:'single', q:'Do you expect a pay rise this year?', o:['Yes','Hoping for one, but not expecting it','No','Not sure']},
+  {id:'amount', t:'single', q:'What increase do you think is fair?', hint:'Tick a box, or type your own answer below.', o:['None this year','Up to $1 an hour','$1 to $2 an hour','$2 to $3 an hour','More than $3 an hour','I would rather talk about it'], free:'Or type your own answer, such as a figure'},
+  {id:'reason', t:'multi', q:'What is the main reason?', hint:'Pick any that apply.', o:['Cost of living','I have learned new stages or products','I am training or leading others','My quality and output this year','What other fabricators pay','Time since my last rise','Length of service','Tickets or licences I have gained','Does not apply'], other:1},
+  {id:'payform', t:'single', q:'If there is an increase, how would you prefer it?', o:['All in my hourly rate','Mostly rate, with some bonus','Mostly bonus tied to results','Extra leave instead of some pay','Paid training or tickets']},
+  {id:'commit', t:'text', q:'What will you take on or get better at over the next 12 months?', hint:'Two or three things we can agree on and check back on next year.'},
+  {id:'anything', t:'text', q:'Anything else you want to raise at the meeting?'}
+ ]}
+];
+
+/* ===== Sign-in and database ===== */
+const readSess=()=>{try{return JSON.parse(localStorage.getItem('wm_session')||'null')}catch(e){return null}};
+const token=()=>{const s=readSess();return s&&s.access_token?s.access_token:ANON};
+const signedIn=()=>token()!==ANON;
+const me=()=>{try{return JSON.parse(localStorage.getItem('wm_user')||'null')||{}}catch(e){return{}}};
+async function refreshSession(){
+  const s=readSess();if(!s||!s.refresh_token)return false;
+  try{
+    const r=await fetch(SB+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:ANON,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:s.refresh_token})});
+    const d=await r.json();if(!r.ok||!d.access_token)return false;
+    localStorage.setItem('wm_session',JSON.stringify({access_token:d.access_token,refresh_token:d.refresh_token,expires_at:Date.now()+((d.expires_in||3600)*1000)}));
+    return true;
+  }catch(e){return false}
+}
+// Database call that retries once after refreshing an expired sign-in. Throws with the server's message on failure.
+async function db(path,opt,retry){
+  opt=opt||{};
+  const r=await fetch(SB+'/rest/v1/'+path,Object.assign({},opt,{headers:Object.assign({apikey:ANON,Authorization:'Bearer '+token(),'Content-Type':'application/json'},opt.headers||{})}));
+  if(r.status===401&&retry!==false&&await refreshSession())return db(path,opt,false);
+  const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}
+  if(!r.ok){const er=new Error((j&&j.message)||('HTTP '+r.status));er.status=r.status;throw er}
+  return j;
+}
+const enc=encodeURIComponent;
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const app=document.getElementById('app');
+const fmtDate=d=>{try{return new Date(d).toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'})}catch(e){return ''}};
+const mast=(sub)=>`<div class="mast"><div class="brand">Window Makers</div><h1>Pay and performance review</h1><p>${esc(sub)}</p></div>`;
+const visible=(q,d)=>!q.when||q.when(d);
+
+/* ===== The questionnaire (floor staff) ===== */
+let MINE=null;          // my row in staff_reviews, if any
+let dirty=false, saving=false, saveTimer=null, locked=false;
+
+function optHTML(type,name,val){return `<label class="opt"><input type="${type}" name="${esc(name)}" value="${esc(val)}"><span>${esc(val)}</span></label>`}
+function formHTML(){
+  let html='';
+  PARTS.forEach((p,pi)=>{
+    html+=`<section class="part"><div class="eyebrow">Part ${pi+1} of ${PARTS.length}</div><h2>${esc(p.title)}</h2>${p.lead?`<p>${esc(p.lead)}</p>`:''}`;
+    p.qs.forEach(q=>{
+      html+=`<div class="q" data-q="${q.id}"><h3 id="h-${q.id}">${esc(q.q)}</h3>`;
+      if(q.hint)html+=`<p class="hint">${esc(q.hint)}</p>`;
+      if(q.t==='single'||q.t==='multi'){
+        const type=q.t==='single'?'radio':'checkbox';
+        html+=`<div class="opts" role="group" aria-labelledby="h-${q.id}">`+q.o.map(o=>optHTML(type,q.id,o)).join('')+(q.other?optHTML(type,q.id,'Other'):'')+`</div>`;
+        if(q.max)html+=`<p class="warn" id="w-${q.id}" role="status"></p>`;
+        if(q.other||q.free)html+=`<input type="text" name="${q.id}__other" placeholder="${esc(q.free||'If other, what?')}" aria-label="Other: ${esc(q.q)}">`;
+      }else if(q.t==='grid'){
+        html+=`<p class="key">${esc(q.key)}</p><div class="rows">`+q.rows.map(r=>
+          `<div class="row"><div id="h-${q.id}-${r[0]}">${esc(r[1])}</div><div class="opts" role="group" aria-labelledby="h-${q.id}-${r[0]}">`+
+          ['1','2','3','4','5'].map(n=>optHTML('radio',q.id+'__'+r[0],n)).join('')+`</div></div>`).join('')+`</div>`;
+      }else{
+        html+=`<textarea name="${q.id}" aria-labelledby="h-${q.id}"></textarea>`;
+      }
+      html+=`</div>`;
+    });
+    html+=`</section>`;
+  });
+  return html;
+}
+function collect(form){
+  const d={};
+  form.querySelectorAll('input,textarea').forEach(el=>{
+    if(el.type==='radio'){if(el.checked)d[el.name]=el.value}
+    else if(el.type==='checkbox'){if(el.checked)(d[el.name]=d[el.name]||[]).push(el.value)}
+    else if(el.value.trim())d[el.name]=el.value;
+  });
+  return d;
+}
+function fill(form,d){
+  form.querySelectorAll('input,textarea').forEach(el=>{
+    const v=d[el.name];if(v==null)return;
+    if(el.type==='radio')el.checked=v===el.value;
+    else if(el.type==='checkbox')el.checked=Array.isArray(v)&&v.includes(el.value);
+    else el.value=v;
+  });
+}
+// Tick-box questions that apply and are still blank. Typed questions are optional.
+function progress(d){
+  let total=0,done=0;const blanks=[];
+  PARTS.forEach(p=>p.qs.forEach(q=>{
+    if(q.t==='text'||!visible(q,d))return;
+    if(q.t==='grid'){q.rows.forEach(r=>{total++;if(d[q.id+'__'+r[0]])done++;else if(!blanks.includes(q.id))blanks.push(q.id)});return}
+    total++;
+    const v=d[q.id];
+    if((Array.isArray(v)?v.length:v)||d[q.id+'__other'])done++;else blanks.push(q.id);
+  }));
+  return {total,done,blanks};
+}
+// Answers to questions that no longer apply (the delivery section after ticking "No") are not kept.
+function tidy(d){
+  const out=Object.assign({},d);
+  PARTS.forEach(p=>p.qs.forEach(q=>{
+    if(visible(q,d))return;
+    Object.keys(out).forEach(k=>{if(k===q.id||k.indexOf(q.id+'__')===0)delete out[k]});
+  }));
+  return out;
+}
+async function save(extra){
+  const form=document.getElementById('form');if(!form||locked)return true;
+  if(saving){dirty=true;return false}
+  saving=true;dirty=false;setSaved('Saving…');
+  const row=Object.assign({team_member_id:me().id,round:ROUND,answers:tidy(collect(form)),updated_at:new Date().toISOString()},extra||{});
+  try{
+    const r=await db('staff_reviews?on_conflict=team_member_id,round',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify(row)});
+    MINE=r&&r[0]?r[0]:MINE;setSaved('Saved');saving=false;
+    if(dirty)queueSave();
+    return true;
+  }catch(e){
+    saving=false;dirty=true;setSaved('Not saved',true);
+    return false;
+  }
+}
+function queueSave(){dirty=true;clearTimeout(saveTimer);saveTimer=setTimeout(save,1200)}
+function setSaved(t,bad){const el=document.getElementById('saved');if(el){el.textContent=t;el.className='saved'+(bad?' bad':'')}}
+function refresh(form){
+  const d=collect(form);
+  PARTS.forEach(p=>p.qs.forEach(q=>{if(q.when)form.querySelector(`[data-q="${q.id}"]`).hidden=!q.when(d)}));
+  const pr=progress(d);
+  const bar=document.getElementById('progbar');if(bar)bar.style.width=(pr.total?Math.round(pr.done/pr.total*100):0)+'%';
+  const lab=document.getElementById('proglab');if(lab)lab.textContent=pr.done+' of '+pr.total;
+  return pr;
+}
+function showForm(){
+  const sent=MINE&&MINE.submitted_at;
+  locked=!!sent;
+  app.className='';
+  app.innerHTML=mast(sent?'Your answers were sent on '+fmtDate(MINE.submitted_at)+'.':'A few questions to fill in before we sit down together. It takes about 15 minutes.')+
+    (sent?`<div class="note ok"><h2>Thanks, ${esc((me().name||'').split(' ')[0])}. Your answers are in.</h2><div>They are shown below as you sent them. If you need to change something before the meeting, ask Ben to reopen it for you.</div></div>`
+    :`<div class="intro">
+      <div><strong>How it works.</strong> Most questions are tick-a-box. The written ones are optional, but a sentence or two helps. Answer honestly: there are no wrong answers.</div>
+      <div><strong>Who sees it.</strong> Your answers are saved under your name. Only Ben and the directors can read them. Nobody else on the floor or in the office can.</div>
+      <div>Your answers save as you go, so you can stop and come back to it on any phone, tablet or computer. Press <strong>Send my answers</strong> at the end when you are done.</div>
+    </div>`)+
+    `<form id="form" novalidate>${formHTML()}</form>`+
+    (sent?'':`<div class="finish">
+      <div class="eyebrow" style="color:var(--sandstone)">Last step</div>
+      <h2>Send your answers</h2>
+      <p id="finmsg">Once sent, you cannot change them without asking Ben to reopen it.</p>
+      <div class="btns"><button type="button" class="btn go" id="send">Send my answers</button></div>
+    </div>
+    <div class="bar"><div class="in"><span id="proglab"></span><div class="prog"><i id="progbar"></i></div><span class="saved" id="saved"></span></div></div>`);
+  const form=document.getElementById('form');
+  if(MINE&&MINE.answers)fill(form,MINE.answers);
+  refresh(form);
+  if(sent){form.querySelectorAll('input,textarea').forEach(el=>el.disabled=true);return}
+  // "Pick up to N" limits
+  PARTS.forEach(p=>p.qs.forEach(q=>{
+    if(!q.max)return;
+    form.querySelectorAll(`input[name="${q.id}"]`).forEach(inp=>inp.addEventListener('change',()=>{
+      const n=form.querySelectorAll(`input[name="${q.id}"]:checked`).length;
+      const w=document.getElementById('w-'+q.id);
+      if(n>q.max){inp.checked=false;w.textContent=`You can pick up to ${q.max}. Untick one to choose another.`}else w.textContent='';
+    }));
+  }));
+  const changed=()=>{refresh(form);queueSave()};
+  form.addEventListener('change',changed);form.addEventListener('input',changed);
+  let confirmStep=false;
+  document.getElementById('send').addEventListener('click',async function(){
+    const msg=document.getElementById('finmsg');
+    const pr=refresh(form);
+    if(pr.blanks.length&&!confirmStep){
+      confirmStep=true;
+      msg.innerHTML=`<strong style="color:var(--bone)">${pr.blanks.length} tick-box ${pr.blanks.length===1?'question is':'questions are'} still blank.</strong> <a href="#" id="goblank" style="color:var(--bone)">Take me to the first one</a>, or press Send again to send as it is.`;
+      this.textContent='Send anyway';
+      document.getElementById('goblank').addEventListener('click',ev=>{ev.preventDefault();const el=form.querySelector(`[data-q="${pr.blanks[0]}"]`);if(el)el.scrollIntoView({behavior:'smooth',block:'center'})});
+      return;
+    }
+    this.disabled=true;this.textContent='Sending…';
+    clearTimeout(saveTimer);
+    for(let i=0;saving&&i<50;i++)await new Promise(r=>setTimeout(r,100));
+    const ok=await save({submitted_at:new Date().toISOString()});
+    if(ok&&MINE&&MINE.submitted_at){showForm();window.scrollTo(0,0)}
+    else{this.disabled=false;this.textContent='Send my answers';confirmStep=false;msg.innerHTML='<strong style="color:var(--bone)">That did not send.</strong> Check the Wi-Fi and press Send again. Your answers are still on this screen.'}
+  });
+  // Warn before leaving with answers that have not reached the database.
+  window.addEventListener('beforeunload',ev=>{if(dirty&&!locked){ev.preventDefault();ev.returnValue=''}});
+}
+
+/* ===== The answers (admins: Ben and the Directors login) ===== */
+let ROWS=[], MEMBERS=[], tab='people', openId=null;
+const isFloor=m=>!m.is_shared_login&&['team_member','supervisor'].includes(m.role_level);
+const rowOf=id=>ROWS.find(r=>r.team_member_id===id);
+const nameOf=id=>{const m=MEMBERS.find(x=>x.id===id);return m?m.name:'Team member '+id};
+function answerText(q,d){
+  let v=d[q.id];if(Array.isArray(v))v=v.join('; ');
+  const o=d[q.id+'__other'];if(o)v=(v?v+' ':'')+'('+o+')';
+  return v||'';
+}
+function personHTML(id){
+  const r=rowOf(id);const d=(r&&r.answers)||{};
+  let html=`<div class="btns noprint" style="margin:14px 0"><button class="btn sm" data-act="back">‹ Everyone</button><button class="btn sm" data-act="print">Print</button><button class="btn sm" data-act="copy">Copy as text</button>${r&&r.submitted_at?'<button class="btn sm" data-act="reopen">Reopen so they can change it</button>':''}<span id="amsg" class="sub" role="status"></span></div>`;
+  html+=`<h2>${esc(nameOf(id))}</h2><p class="sub" style="margin:2px 0 12px">${r?(r.submitted_at?'Sent '+fmtDate(r.submitted_at):'Not sent yet. Last change '+fmtDate(r.updated_at)+'. These are their answers so far.'):'Not started.'}</p>`;
+  if(!r)return html;
+  PARTS.forEach((p,pi)=>{
+    const qs=p.qs.filter(q=>visible(q,d));
+    html+=`<div class="ans"><h3>${pi+1}. ${esc(p.title)}</h3>`;
+    qs.forEach(q=>{
+      if(q.t==='grid'){
+        html+=`<div class="qa"><div class="qq">${esc(q.q)} (1 to 5)</div><div class="gr">`+q.rows.map(rw=>{const v=d[q.id+'__'+rw[0]];return `<span>${esc(rw[1])}</span><b>${v?esc(v):'–'}</b>`}).join('')+`</div></div>`;
+      }else{
+        const v=answerText(q,d);
+        html+=`<div class="qa"><div class="qq">${esc(q.q)}</div><div class="aa${v?'':' none'}">${v?esc(v):'No answer'}</div></div>`;
+      }
+    });
+    html+=`</div>`;
+  });
+  return html;
+}
+function personText(id){
+  const r=rowOf(id);const d=(r&&r.answers)||{};
+  const L=['WINDOW MAKERS: FACTORY PAY AND PERFORMANCE REVIEW ('+ROUND+')','Name: '+nameOf(id),r&&r.submitted_at?'Sent: '+fmtDate(r.submitted_at):'Not sent yet'];
+  PARTS.forEach((p,pi)=>{
+    L.push('','== '+(pi+1)+'. '+p.title.toUpperCase()+' ==');
+    p.qs.filter(q=>visible(q,d)).forEach(q=>{
+      if(q.t==='grid'){L.push(q.q+' (1 to 5)');q.rows.forEach(rw=>L.push('   '+(d[q.id+'__'+rw[0]]||'-')+'  '+rw[1]));return}
+      L.push(q.q,'   > '+(answerText(q,d)||'-'));
+    });
+  });
+  return L.join('\n');
+}
+// Whole-crew view: sent questionnaires only. Pay answers are left out on purpose; read those person by person.
+function crewHTML(){
+  const sent=ROWS.filter(r=>r.submitted_at);
+  if(!sent.length)return '<div class="note">Nothing has been sent yet. This fills in as the questionnaires come in.</div>';
+  let html=`<p class="sub">Built from the ${sent.length} questionnaire${sent.length===1?'':'s'} sent so far. Pay answers and self-ratings are not shown here.</p>`;
+  PARTS.filter(p=>p.title!=='Pay').forEach(p=>{
+    let inner='';
+    p.qs.forEach(q=>{
+      if(q.id==='selfgrid'||q.id==='overall')return;
+      const rs=sent.filter(r=>visible(q,r.answers||{}));
+      if(q.t==='grid'){
+        const lines=q.rows.map(rw=>{const vs=rs.map(r=>+((r.answers||{})[q.id+'__'+rw[0]]||0)).filter(Boolean);return {l:rw[1],n:vs.length,a:vs.length?vs.reduce((a,b)=>a+b,0)/vs.length:0}}).sort((a,b)=>a.a-b.a);
+        inner+=`<div class="qa"><div class="qq">${esc(q.q)} Average out of 5, lowest first.</div><div class="gr">`+lines.map(x=>`<span>${esc(x.l)}</span><b>${x.n?`<span class="meter${x.a<3?' low':''}"><i style="width:${x.a/5*100}%"></i></span>${x.a.toFixed(1)}`:'–'}</b>`).join('')+`</div></div>`;
+      }else if(q.t==='text'){
+        const said=rs.map(r=>({n:nameOf(r.team_member_id),v:(r.answers||{})[q.id]})).filter(x=>x.v);
+        if(said.length)inner+=`<div class="qa"><div class="qq">${esc(q.q)}</div>`+said.map(x=>`<div style="margin-top:4px"><span class="aa">${esc(x.v)}</span> <span class="sub">(${esc(x.n.split(' ')[0])})</span></div>`).join('')+`</div>`;
+      }else{
+        const count={};
+        rs.forEach(r=>{let v=(r.answers||{})[q.id];if(v==null)return;(Array.isArray(v)?v:[v]).forEach(x=>{count[x]=(count[x]||0)+1})});
+        const others=rs.map(r=>(r.answers||{})[q.id+'__other']).filter(Boolean);
+        const lines=Object.keys(count).map(k=>({k,n:count[k]})).sort((a,b)=>b.n-a.n);
+        if(lines.length||others.length)inner+=`<div class="qa"><div class="qq">${esc(q.q)}</div><div class="gr">`+lines.map(x=>`<span>${esc(x.k)}</span><b>${x.n}</b>`).join('')+`</div>${others.length?`<div class="sub" style="margin-top:4px">Other: ${others.map(esc).join('; ')}</div>`:''}</div>`;
+      }
+    });
+    if(inner)html+=`<div class="ans"><h3>${esc(p.title)}</h3>${inner}</div>`;
+  });
+  return html;
+}
+function peopleHTML(){
+  const floor=MEMBERS.filter(isFloor);
+  const extra=ROWS.filter(r=>!floor.some(m=>m.id===r.team_member_id)).map(r=>({id:r.team_member_id,name:nameOf(r.team_member_id)}));
+  const all=floor.concat(extra);
+  const done=all.filter(m=>{const r=rowOf(m.id);return r&&r.submitted_at}).length;
+  return `<p class="sub">${done} of ${all.length} sent. Tap a name to read their answers.</p>
+  <table class="list"><thead><tr><th>Name</th><th>Status</th><th></th></tr></thead><tbody>`+all.map(m=>{
+    const r=rowOf(m.id);
+    const st=!r?'<span class="pill">Not started</span>':r.submitted_at?`<span class="pill done">Sent ${esc(fmtDate(r.submitted_at))}</span>`:`<span class="pill part">Started, not sent</span>`;
+    return `<tr><td><strong>${esc(m.name)}</strong></td><td>${st}</td><td style="text-align:right">${r?`<button class="btn sm" data-open="${m.id}">Read</button>`:''}</td></tr>`;
+  }).join('')+`</tbody></table>`;
+}
+function showAdmin(){
+  app.className='wide';
+  let html=mast('Factory questionnaire, '+ROUND+'. Only Ben and the Directors login can see this page.');
+  if(openId!=null)html+=personHTML(openId);
+  else html+=`<div class="tabs noprint"><button class="btn sm${tab==='people'?' on':''}" data-tab="people">Who has answered</button><button class="btn sm${tab==='crew'?' on':''}" data-tab="crew">Whole crew</button><button class="btn sm" data-act="refresh">Refresh</button><button class="btn sm" data-act="preview">See the questions</button></div>`+(tab==='crew'?crewHTML():peopleHTML());
+  app.innerHTML=html;
+}
+app.addEventListener('click',async ev=>{
+  const b=ev.target.closest('button');if(!b)return;
+  if(b.dataset.tab){tab=b.dataset.tab;showAdmin();return}
+  if(b.dataset.open){openId=+b.dataset.open;showAdmin();window.scrollTo(0,0);return}
+  const act=b.dataset.act;if(!act)return;
+  const msg=document.getElementById('amsg');
+  if(act==='back'){openId=null;showAdmin()}
+  else if(act==='print')window.print();
+  else if(act==='refresh'){await loadAdmin();showAdmin()}
+  else if(act==='preview')showPreview(true);
+  else if(act==='copy'){
+    const t=personText(openId);
+    try{await navigator.clipboard.writeText(t);msg.textContent='Copied.'}catch(e){msg.textContent='Could not copy on this device. Use Print instead.'}
+  }
+  else if(act==='reopen'){
+    const r=rowOf(openId);if(!r)return;
+    b.disabled=true;
+    try{await db('staff_reviews?id=eq.'+r.id,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({submitted_at:null})});await loadAdmin();showAdmin()}
+    catch(e){b.disabled=false;msg.textContent='Could not reopen it: '+e.message}
+  }
+});
+// The questions with nothing saved: for admins, and for anyone opening staff-review.html?preview to check the wording.
+function showPreview(canGoBack){
+  app.className='';
+  app.innerHTML=mast('This is what the floor staff see. Nothing you tick here is saved.')+(canGoBack?'<div class="btns" style="margin:14px 0"><button class="btn sm" data-act="back">‹ Back to the answers</button></div>':'')+`<form id="form" novalidate>${formHTML()}</form>`;
+  const f=document.getElementById('form');
+  const up=()=>{const d=collect(f);PARTS.forEach(p=>p.qs.forEach(q=>{if(q.when)f.querySelector(`[data-q="${q.id}"]`).hidden=!q.when(d)}))};
+  up();f.addEventListener('change',up);
+}
+async function loadAdmin(){
+  const got=await Promise.all([
+    db('team_members?select=id,name,role_level,is_shared_login&is_active=eq.true&order=name'),
+    db('staff_reviews?select=*&round=eq.'+enc(ROUND)+'&order=updated_at.desc')]);
+  MEMBERS=got[0]||[];ROWS=got[1]||[];
+}
+
+/* ===== Start ===== */
+(async function start(){
+  const u=me();
+  if(/[?&]preview\b/.test(location.search)){showPreview(false);return}
+  if(!signedIn()||!u.id){
+    app.innerHTML=mast('Sign in to the Factory Portal first.')+`<div class="note"><h2>You are not signed in</h2><div>Sign in to the portal with your own login, then open <strong>Staff Review</strong> from the menu.</div><div class="btns" style="margin-top:12px"><a class="btn go" href="index.html#review" target="_top">Go to the portal</a></div></div>`;
+    return;
+  }
+  try{
+    if(u.role_level==='admin'){await loadAdmin();showAdmin();return}
+    if(u.is_shared_login||!['team_member','supervisor'].includes(u.role_level)){
+      app.innerHTML=mast('Factory questionnaire, '+ROUND+'.')+`<div class="note"><h2>This one is for the factory team</h2><div>The floor staff fill this in under their own logins. Their answers can only be read by Ben and the directors.</div></div>`;
+      return;
+    }
+    const r=await db('staff_reviews?select=*&team_member_id=eq.'+u.id+'&round=eq.'+enc(ROUND));
+    MINE=r&&r[0]?r[0]:null;
+    showForm();
+  }catch(e){
+    app.innerHTML=mast('Factory questionnaire, '+ROUND+'.')+`<div class="note"><h2>Could not load the questionnaire</h2><div>${esc(e.message)}. Check the Wi-Fi and try again. If it keeps happening, tell Ben.</div><div class="btns" style="margin-top:12px"><button class="btn" onclick="location.reload()">Try again</button></div></div>`;
+  }
+})();
+</script>
+</body>
+</html>
