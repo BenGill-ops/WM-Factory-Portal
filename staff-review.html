@@ -204,15 +204,6 @@ const PARTS=[
   {id:'delsafe', t:'single', when:delOn, q:'Do you feel safe loading, driving and unloading?', o:['Always','Mostly','Sometimes not','Often not']},
   {id:'delgear', t:'text', when:delOn, q:'Is anything wrong with the vehicles or the gear?'},
   {id:'delidea', t:'text', when:delOn, q:'What one thing would make delivery days run better?'}
- ]},
- {title:'Pay', lead:'So we know what you are expecting before we talk.', qs:[
-  {id:'payfair', t:'single', q:'How does your current pay compare with the job you do?', o:['Well below','A bit below','About right','Above']},
-  {id:'expect', t:'single', q:'Do you expect a pay rise this year?', o:['Yes','Hoping for one, but not expecting it','No','Not sure']},
-  {id:'amount', t:'single', q:'What increase do you think is fair?', hint:'Tick a box, or type your own answer below.', o:['None this year','Up to $1 an hour','$1 to $2 an hour','$2 to $3 an hour','More than $3 an hour','I would rather talk about it'], free:'Or type your own answer, such as a figure'},
-  {id:'reason', t:'multi', q:'What is the main reason?', hint:'Pick any that apply.', o:['Cost of living','I have learned new stages or products','I am training or leading others','My quality and output this year','What other fabricators pay','Time since my last rise','Length of service','Tickets or licences I have gained','Does not apply'], other:1},
-  {id:'payform', t:'single', q:'If there is an increase, how would you prefer it?', o:['All in my hourly rate','Mostly rate, with some bonus','Mostly bonus tied to results','Extra leave instead of some pay','Paid training or tickets']},
-  {id:'commit', t:'text', q:'What will you take on or get better at over the next 12 months?', hint:'Two or three things we can agree on and check back on next year.'},
-  {id:'anything', t:'text', q:'Anything else you want to raise at the meeting?'}
  ]}
 ];
 
@@ -437,12 +428,12 @@ function personText(id){
   });
   return L.join('\n');
 }
-// Whole-crew view: sent questionnaires only. Pay answers are left out on purpose; read those person by person.
+// Whole-crew view: sent questionnaires only. Self-ratings are left out on purpose; read those person by person.
 function crewHTML(){
   const sent=ROWS.filter(r=>r.submitted_at);
   if(!sent.length)return '<div class="note">Nothing has been sent yet. This fills in as the questionnaires come in.</div>';
-  let html=`<p class="sub">Built from the ${sent.length} questionnaire${sent.length===1?'':'s'} sent so far. Pay answers and self-ratings are not shown here.</p>`;
-  PARTS.filter(p=>p.title!=='Pay').forEach(p=>{
+  let html=`<p class="sub">Built from the ${sent.length} questionnaire${sent.length===1?'':'s'} sent so far. Self-ratings are not shown here.</p>`;
+  PARTS.forEach(p=>{
     let inner='';
     p.qs.forEach(q=>{
       if(q.id==='selfgrid'||q.id==='overall')return;
