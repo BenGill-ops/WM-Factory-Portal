@@ -1,0 +1,16 @@
+{
+  "name": "Saw — Window Makers",
+  "short_name": "Saw",
+  "description": "What to cut next at the saw, cut sheets and picks.",
+  "start_url": "saw-tablet.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#1c1c1c",
+  "theme_color": "#1c1c1c",
+  "icons": [
+    { "src": "saw-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "saw-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

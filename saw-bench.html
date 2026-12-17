@@ -1062,11 +1062,19 @@ function boardCard(x,first){
     '<span class="bstat num">'+(j?dn+'<small> of </small>'+tot:(b&&b.vq_bars>0?b.vq_bars:'–'))+'<small> '+(j?'bars cut':'bars')+'</small></span>'+
     '<span class="btags">'+tags+'</span><span class="meter" role="img" aria-label="'+pct+'% cut"><i style="width:'+pct+'%"></i></span></button>';
 }
+// Full screen: hides the browser's address bar. Not needed when the page was opened from its own
+// Home screen icon (it is already without one then).
+const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement||null;
+const fsCan=()=>!!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen);
+const fsApp=()=>{try{return matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches}catch(e){return false}};
+function fsGo(){const e=document.documentElement;try{const p=(e.requestFullscreen||e.webkitRequestFullscreen).call(e,{navigationUI:'hide'});if(p&&p.catch)p.catch(function(){toast('This browser would not go full screen. Use its menu: Add to Home screen.',true)})}catch(x){}}
+['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,function(){if(TABLET&&S.view==='jobs'&&!S.section)render(true)}));
 function boardHTML(){
   const c=clockNow(),rows=boardRows(),count=k=>sectionRows(k).filter(r=>!(r.job&&r.job.status==='Done')&&!(k==='pick'&&rowWaiting(r))).length;
   let h='<div class="top btop"><div class="grow"><h1>Saw</h1><div class="sub">'+esc(me().name||'')+'</div></div>'+
     '<div class="bclock"><b class="num" id="bclock">'+esc(c.t)+'</b><span id="bdate">'+esc(c.d)+'</span></div>'+
-    '<button class="tbtn'+(syncBusy()?' busy':'')+'" data-act="reload" id="syncbtn">'+ICON.refresh+'<span>Refresh</span></button></div>';
+    '<button class="tbtn'+(syncBusy()?' busy':'')+'" data-act="reload" id="syncbtn">'+ICON.refresh+'<span>Refresh</span></button>'+
+    (fsCan()&&!fsEl()&&!fsApp()?'<button class="tbtn" data-act="fullscreen">Full screen</button>':'')+'</div>';
   h+='<div class="main"><div class="pad board">'+pickBarHTML(false);
   if(S.err)h+='<div class="note red">'+esc(S.err)+'</div>';
   h+='<div id="syncnote">'+syncHTML()+'</div>';
@@ -1885,6 +1893,7 @@ document.addEventListener('click',function(ev){
   else if(a==='showdone'){S.showDone=v==='1';loadJobs()}
   else if(a==='openrow'){S.fromBoard=!!b.dataset.sec;if(b.dataset.sec)setSection(b.dataset.sec);openRow(id||0,b.dataset.q,b.dataset.jn)}
   else if(a==='lists'){S.lists=true;render()}
+  else if(a==='fullscreen')fsGo();
   else if(a==='pickbar'){savePickSeen(new Set(pickState().rows.map(pickKey)));S.fromBoard=false;S.lists=false;setSection('pick');S.view='jobs';S.job=null;loadJobs()}
   else if(a==='section'){setSection(v);render()}
   else if(a==='home'){if(TABLET&&!S.section)S.lists=false;setSection(null);render()}
