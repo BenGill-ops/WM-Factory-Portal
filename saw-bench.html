@@ -422,11 +422,30 @@ html.tablet{font-size:clamp(18px,2vw,26px)}
 .bjob.going{border-color:var(--green)}
 .bjob.going .bwhen{color:var(--green-dark)}
 .bjob.going .meter{height:18px}
-.bsides{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:26px}
+.bsides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:26px}
 .bside{background:var(--surface);border-radius:14px;padding:16px 18px;text-align:left;display:flex;flex-direction:column;gap:2px;min-height:110px;border:2px solid transparent}
 .bside b{font-size:2.6rem;font-weight:800;line-height:1}
 .bside span{font-weight:700;color:var(--muted)}
 .bfoot{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between;margin:22px 0 10px}
+/* picks waiting: always on the tablet; amber when there are picks, red when one is overdue, pulsing when a new one has come in */
+.pbar{display:flex;align-items:center;gap:18px;width:100%;text-align:left;background:var(--surface);color:var(--muted);border:3px solid var(--line);border-radius:16px;padding:14px 22px;min-height:96px;margin-bottom:18px}
+.pbar b{font-size:3.4rem;font-weight:800;line-height:1;min-width:1.2ch;text-align:center}
+.pbar .pbt{display:flex;flex-direction:column;gap:2px;font-size:1.5rem;font-weight:800;min-width:0;flex:1}
+.pbar .pbt small{font-size:.95rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pbar .pbt .tag{align-self:flex-start;font-size:.85rem}
+.pbar .pbnew{font-size:1.1rem;font-weight:800;padding:8px 16px;border-radius:999px;background:#fff;white-space:nowrap}
+.pbar.has{background:var(--amber-soft);border-color:var(--amber);color:var(--amber)}
+.pbar.over{background:var(--red-soft);border-color:var(--red);color:var(--red)}
+.pbar.fresh{background:var(--amber);border-color:var(--amber);color:#fff}
+.pbar.fresh .pbnew{color:var(--amber)}
+.pbar.over.fresh{background:var(--red);border-color:var(--red)}
+.pbar.over .pbnew{color:var(--red)}
+.pbar.slim{flex:none;border-radius:0;border-width:0 0 3px;margin:0;min-height:64px;padding:8px 18px}
+.pbar.slim b{font-size:2.2rem}
+.pbar.slim .pbt{font-size:1.15rem;flex-direction:row;align-items:baseline;gap:12px;flex-wrap:wrap}
+.pbar.slim:not(.has){display:none}
+@keyframes pbflash{0%,100%{opacity:1}50%{opacity:.55}}
+@media (prefers-reduced-motion:no-preference){.pbar.fresh{animation:pbflash 1.1s ease-in-out infinite}}
 </style></head>
 <body><div id="app"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -976,6 +995,45 @@ function jobsHTML(){
     '<input id="pastq" type="search" autocomplete="off" placeholder="Job number, quote number or name" value="'+esc(S.pastQ||'')+'"></label><div class="jobs" id="pastres">'+pastHTML()+'</div>';
   return h+'</div></div>';
 }
+// ── picks waiting: the bar on the tablet, and the overdue rule ───────────────
+// A pick is overdue when it has not been sent to the office 4 weeks before the job's production week
+// starts (the Monday of the week it is due in ESP): the metal still has to be ordered, arrive and be cut.
+const PICK_LEAD_DAYS=28;
+function pickBy(r){
+  const d=r&&r.esp&&r.esp.due_date;if(!d)return null;
+  const start=dayOf(mondayOf(d)),by=new Date(start);by.setDate(by.getDate()-PICK_LEAD_DAYS);return{start:start,by:by};
+}
+const pickOverdue=r=>{const p=pickBy(r);return !!p&&!rowWaiting(r)&&!(r.job&&r.job.status==='Done')&&dayOf(iso(new Date()))>p.by};
+const pickKey=r=>r.esp?'e'+r.esp.esp_oid:'j'+(r.job&&r.job.id);
+const pickSeen=()=>{try{const v=localStorage.getItem('wm_saw_pick_seen');return v==null?null:new Set(JSON.parse(v))}catch(e){return new Set()}};
+const savePickSeen=keys=>{try{localStorage.setItem('wm_saw_pick_seen',JSON.stringify([...keys]))}catch(e){}};
+// Picks still to do (not yet sent to the office), which of them are overdue, and which have come in
+// since the bar was last tapped. The first time the page runs, what is already there counts as seen.
+function pickState(){
+  const rows=sectionRows('pick').filter(r=>!(r.job&&r.job.status==='Done')&&!rowWaiting(r));
+  let seen=pickSeen();
+  if(seen==null){if(S.loading&&!S.board.length)seen=new Set();else{seen=new Set(rows.map(pickKey));savePickSeen(seen)}}
+  return{rows:rows,over:rows.filter(pickOverdue),fresh:rows.filter(r=>!seen.has(pickKey(r)))};
+}
+const rowName=r=>{const b=r.esp,j=r.job;return ((b&&b.job_number)||(j&&j.job_number)||(j&&j.quote_num)||(b&&b.quote_code)||'')+' '+((b&&(b.customer||b.title))||(j&&(j.title||j.customer))||'')};
+function pickBarHTML(slim){
+  const p=pickState(),n=p.rows.length,o=p.over.length,f=p.fresh.length;
+  const cls='pbar'+(slim?' slim':'')+(n?' has':'')+(o?' over':'')+(f?' fresh':'');
+  let small='';
+  if(f)small='New: '+esc(p.fresh.slice(0,2).map(rowName).join(', '))+(f>2?' and '+(f-2)+' more':'');
+  else if(o)small=o+' overdue: '+esc(p.over.slice(0,2).map(rowName).join(', '))+(o>2?' and '+(o-2)+' more':'');
+  else if(n)small='Tap to open the pick list';
+  return '<button class="'+cls+'" id="pickbar" data-act="pickbar" aria-live="polite"><b class="num">'+(S.loading&&!S.board.length?'…':n)+'</b>'+
+    '<span class="pbt">'+(n===1?'pick to do':'picks to do')+(f&&o?' <span class="tag red">'+o+' overdue</span>':'')+(small?'<small>'+small+'</small>':'')+'</span>'+
+    (f?'<span class="pbnew">New</span>':o?'<span class="pbnew">Overdue</span>':'')+'</button>';
+}
+function paintPickBar(){const e=$('#pickbar');if(!e)return;const t=document.createElement('div');t.innerHTML=pickBarHTML(e.classList.contains('slim'));e.replaceWith(t.firstChild)}
+// while a cut sheet is open the lists are not re-read, so the tablet looks for new picks on its own
+async function pollPicks(){
+  try{const[board,jobs]=await Promise.all([rest('saw_board?order=due_date.asc.nullslast&limit=500'),rest('saw_job_summary?order=created_at.desc&limit=300'+(S.showDone?'':'&status=eq.Active'))]);
+    S.board=board||[];S.jobs=jobs||[];paintPickBar()}catch(e){}
+}
+if(TABLET)setInterval(function(){if(document.hidden||!signedIn()||S.busy||S.view!=='job')return;pollPicks()},60000);
 // ── the tablet's board: what to cut, in order ────────────────────────────────
 // Jobs on the cut list. One already started comes first (it is on the saw now); the rest follow in
 // production-week order, then job number, the same order as the Cut list. Tapping a job opens its cut sheet.
@@ -1009,14 +1067,14 @@ function boardHTML(){
   let h='<div class="top btop"><div class="grow"><h1>Saw</h1><div class="sub">'+esc(me().name||'')+'</div></div>'+
     '<div class="bclock"><b class="num" id="bclock">'+esc(c.t)+'</b><span id="bdate">'+esc(c.d)+'</span></div>'+
     '<button class="tbtn'+(syncBusy()?' busy':'')+'" data-act="reload" id="syncbtn">'+ICON.refresh+'<span>Refresh</span></button></div>';
-  h+='<div class="main"><div class="pad board">';
+  h+='<div class="main"><div class="pad board">'+pickBarHTML(false);
   if(S.err)h+='<div class="note red">'+esc(S.err)+'</div>';
   h+='<div id="syncnote">'+syncHTML()+'</div>';
   if(S.loading&&!rows.length)h+='<div class="empty">Loading jobs…</div>';
   else if(!rows.length)h+='<div class="empty"><b>Nothing to cut</b>A job shows here when it goes into Production in ESP.</div>';
   else h+='<h2 class="bhead"><span>To cut</span><span class="num">'+plural(rows.length,'job')+'</span></h2><div class="bjobs">'+rows.map((x,i)=>boardCard(x,i===0)).join('')+'</div>';
   const side=(k,label)=>{const n=count(k);return '<button class="bside" data-act="section" data-v="'+k+'"><b class="num">'+(S.loading&&!S.board.length?'…':n)+'</b><span>'+label+'</span></button>'};
-  h+='<div class="bsides">'+side('screen','Flyscreens to cut')+side('reveal','Reveals to cut')+side('pick','Jobs to pick')+'</div>'+
+  h+='<div class="bsides">'+side('screen','Flyscreens to cut')+side('reveal','Reveals to cut')+'</div>'+
     '<div class="bfoot"><button class="btn" data-act="lists">All lists and past cut sheets</button><button class="btn" data-act="signout">Sign out</button></div>';
   return h+'</div></div>';
 }
@@ -1063,6 +1121,7 @@ function rowCard(sec,r){
   if(j&&j.changes_open>0&&j.status!=='Done')tags+='<span class="tag red">Sizes changed in vQuote</span> ';
   if(!j&&b&&!(b.vq_bars>0))tags+='<span class="tag amber">Sheets not copied from vQuote yet</span> ';
   if(sec==='pick'){
+    if(pickOverdue(r)){const pb=pickBy(r);tags+='<span class="tag red">Pick overdue: production starts '+esc(shortDate(iso(pb.start)))+'</span> '}
     if(j&&j.pick_sent_at)tags+='<span class="tag">Sent to the office</span> '+(j.bars_short>0?(j.ordered_at?'<span class="tag green">'+plural(j.bars_short,'bar')+' ordered</span> ':'<span class="tag amber">'+plural(j.bars_short,'bar')+' to order</span> '):'<span class="tag green">All in stock</span> ');
     if(b&&(espDone(b.order_std,b.order_claimed)||b.metal_sorted))tags+='<span class="tag green">Metal ordered in ESP</span> ';
     if(b&&espDone(b.arrived_std,b.arrived_claimed))tags+='<span class="tag green">Metal arrived</span> ';
@@ -1110,6 +1169,7 @@ function jobHTML(){
       :'<div class="tabs" role="tablist"><button class="tab'+(S.tab==='pick'?' on':'')+'" role="tab" aria-selected="'+(S.tab==='pick')+'" data-act="tab" data-v="pick">Pick<small class="num" id="tpick">'+counted+' of '+S.pick.length+'</small></button>'+
         (isSup()&&S.pick.length?'<button class="tab'+(S.tab==='order'?' on':'')+'" role="tab" aria-selected="'+(S.tab==='order')+'" data-act="tab" data-v="order">Order<small class="num" id="tord">'+mainOrder()+' bars</small></button>':'')+'</div>')+
     '<button class="tbtn" data-act="sheets" aria-label="Sheets and job options">'+ICON.doc+'</button></div>';
+  if(TABLET&&isCut())h+=pickBarHTML(true);
   if(S.loading)return h+'<div class="main"><div class="empty">Loading…</div></div>';
   if(S.err)return h+'<div class="main"><div class="pad"><div class="note red">'+esc(S.err)+'</div></div></div>';
   if(isCut())S.tab='cut';else if(S.tab==='cut'||(S.tab==='order'&&!(isSup()&&S.pick.length)))S.tab='pick';
@@ -1825,6 +1885,7 @@ document.addEventListener('click',function(ev){
   else if(a==='showdone'){S.showDone=v==='1';loadJobs()}
   else if(a==='openrow'){S.fromBoard=!!b.dataset.sec;if(b.dataset.sec)setSection(b.dataset.sec);openRow(id||0,b.dataset.q,b.dataset.jn)}
   else if(a==='lists'){S.lists=true;render()}
+  else if(a==='pickbar'){savePickSeen(new Set(pickState().rows.map(pickKey)));S.fromBoard=false;S.lists=false;setSection('pick');S.view='jobs';S.job=null;loadJobs()}
   else if(a==='section'){setSection(v);render()}
   else if(a==='home'){if(TABLET&&!S.section)S.lists=false;setSection(null);render()}
   else if(a==='adding'){S.adding=!S.adding;S.imp=null;render()}
