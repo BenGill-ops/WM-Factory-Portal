@@ -391,6 +391,42 @@ pre.out{margin:0;max-height:56vh;overflow:auto;background:#16181c;color:#e8eaed;
 .toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:14px 22px;border-radius:12px;font-weight:700;z-index:70;max-width:90vw;text-align:center}
 .toast.bad{background:var(--red)}
 @media (prefers-reduced-motion:no-preference){.meter i{transition:width .3s}}
+/* ── saw-tablet.html: the 22in portrait tablet at the saw ── */
+html.tablet{font-size:clamp(18px,2vw,26px)}
+.btop{min-height:96px;padding:14px 22px}
+.btop h1{font-size:2.2rem;font-weight:800}
+.btop .sub{font-size:1rem}
+.bclock{display:flex;flex-direction:column;align-items:flex-end;line-height:1.1;margin-right:8px}
+.bclock b{font-size:2.4rem;font-weight:800}
+.bclock span{font-size:.85rem;color:rgba(255,255,255,.7);font-weight:600}
+.board{max-width:1400px}
+.bhead{display:flex;justify-content:space-between;align-items:baseline;font-size:1.5rem;font-weight:800;margin:10px 0 14px;padding-bottom:8px;border-bottom:3px solid var(--fg)}
+.bhead .num{font-size:1rem;font-weight:600;color:var(--muted)}
+.bjobs{display:grid;gap:14px}
+.bjob{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"when when when" "no name stat" "tags tags tags" "meter meter meter";gap:6px 22px;align-items:center;text-align:left;width:100%;
+  background:var(--surface);border-radius:16px;padding:18px 22px;border:3px solid transparent;min-height:140px}
+.bjob:active{border-color:var(--fg)}
+.bwhen{grid-area:when;font-size:.9rem;font-weight:700;color:var(--muted)}
+.bno{grid-area:no;font-size:3.2rem;font-weight:800;line-height:1}
+.bname{grid-area:name;font-size:1.5rem;font-weight:700;line-height:1.15;overflow-wrap:anywhere}
+.bstat{grid-area:stat;font-size:2.2rem;font-weight:800;line-height:1;text-align:right;white-space:nowrap}
+.bstat small{font-size:.9rem;font-weight:600;color:var(--muted)}
+.btags{grid-area:tags;display:flex;flex-wrap:wrap;gap:6px}
+.btags .tag{font-size:.85rem;padding:4px 12px}
+.bjob .meter{grid-area:meter;height:12px;display:block}
+.bjob.first{padding:26px 26px;border-color:var(--fg)}
+.bjob.first .bno{font-size:5rem}
+.bjob.first .bname{font-size:2rem}
+.bjob.first .bstat{font-size:3rem}
+.bjob.first .bwhen{font-size:1.15rem;color:var(--fg)}
+.bjob.going{border-color:var(--green)}
+.bjob.going .bwhen{color:var(--green-dark)}
+.bjob.going .meter{height:18px}
+.bsides{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:26px}
+.bside{background:var(--surface);border-radius:14px;padding:16px 18px;text-align:left;display:flex;flex-direction:column;gap:2px;min-height:110px;border:2px solid transparent}
+.bside b{font-size:2.6rem;font-weight:800;line-height:1}
+.bside span{font-weight:700;color:var(--muted)}
+.bfoot{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between;margin:22px 0 10px}
 </style></head>
 <body><div id="app"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -595,6 +631,10 @@ function busyBox(msg){const ov=document.createElement('div');ov.className='ov';o
 
 // ── state ────────────────────────────────────────────────────────────────────
 const S={chgOpen:false,stock:null,esp:null,espCut:null,sync:null,section:(function(){try{const v=localStorage.getItem('wm_saw_section');return v==='pick'||v==='cut'||v==='screen'||v==='reveal'?v:null}catch(e){return null}})(),board:[],adding:false,shapes:{},vq:null,waits:[],view:'jobs',jobs:[],showDone:false,job:null,pick:[],bars:[],tab:'pick',filter:'all',grp:null,imp:null,err:'',loading:true,busy:false};
+// The 22 inch tablet at the saw opens saw-tablet.html: the same page, but it starts on a board of what
+// to cut next (readable from a few steps away) in place of the Pick / Cut tiles, and uses larger type.
+const TABLET=/saw-tablet/i.test(location.pathname)||/[?&]tablet=1\b/.test(location.search);
+if(TABLET)document.documentElement.classList.add('tablet');
 const fullList=()=>{try{return localStorage.getItem('wm_saw_full')!=='0'}catch(e){return true}};
 const pending={};   // line id -> timer, so quick taps on − / + save once
 let lastTouch=0;
@@ -896,7 +936,8 @@ async function doLogin(){
 
 function jobsHTML(){
   const sec=S.section;
-  let h='<div class="top">'+(sec?'<button class="tbtn" data-act="home" aria-label="Back to Pick and Cut">'+ICON.back+'</button>':'')+
+  if(TABLET&&!sec&&!S.lists)return boardHTML();
+  let h='<div class="top">'+(sec||TABLET?'<button class="tbtn" data-act="home" aria-label="'+(TABLET?'Back to the board':'Back to Pick and Cut')+'">'+ICON.back+'</button>':'')+
     '<div class="grow"><h1>'+(sec?SECTITLE[sec]:'Saw Bench')+'</h1><div class="sub">'+(sec?SEC[sec].stage+' jobs':esc(me().name||''))+'</div></div>'+
     '<button class="tbtn'+(syncBusy()?' busy':'')+'" data-act="reload" id="syncbtn">'+ICON.refresh+'<span>Refresh</span></button>'+
     (inFrame?'<a class="tbtn" href="saw-bench.html" target="_blank" rel="noopener" style="text-decoration:none">Full screen</a>':'<button class="tbtn" data-act="signout">Sign out</button>')+'</div>';
@@ -935,6 +976,51 @@ function jobsHTML(){
     '<input id="pastq" type="search" autocomplete="off" placeholder="Job number, quote number or name" value="'+esc(S.pastQ||'')+'"></label><div class="jobs" id="pastres">'+pastHTML()+'</div>';
   return h+'</div></div>';
 }
+// ── the tablet's board: what to cut, in order ────────────────────────────────
+// Jobs on the cut list. One already started comes first (it is on the saw now); the rest follow in
+// production-week order, then job number, the same order as the Cut list. Tapping a job opens its cut sheet.
+function boardRows(){
+  const rows=sectionRows('cut').filter(r=>!(r.job&&r.job.status==='Done'));
+  const st=r=>r.job&&r.job.main_total>0&&r.job.main_done>0&&r.job.main_done<r.job.main_total?0:1;
+  const out=[];weekGroups('cut',rows).forEach(g=>g.rows.forEach(r=>out.push({r:r,week:g.k})));
+  return out.map((x,i)=>Object.assign(x,{i:i})).sort((a,b)=>st(a.r)-st(b.r)||a.i-b.i);
+}
+const clockNow=()=>{const d=new Date();return{t:d.toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'}),d:d.toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'long'})}};
+function boardCard(x,first){
+  const r=x.r,b=r.esp,j=r.job,quote=(j&&j.quote_num)||(b&&b.quote_code)||'',jobNo=(b&&b.job_number)||(j&&j.job_number)||'';
+  const title=(b&&(b.customer||b.title))||(j&&(j.title||j.customer))||'';
+  const tot=j?j.main_total:0,dn=j?j.main_done:0,pct=tot?Math.round(100*dn/tot):0,going=tot>0&&dn>0&&dn<tot;
+  const w=weekLabel(x.week);
+  let tags='';
+  if(b&&b.due_date)tags+='<span class="tag'+(w.cls==='late'?' red':'')+'">Due '+esc(shortDate(b.due_date))+'</span> ';
+  if(j&&j.changes_open>0)tags+='<span class="tag red">Sizes changed in vQuote</span> ';
+  if(b&&b.arrived_std>0&&!espDone(b.arrived_std,b.arrived_claimed))tags+='<span class="tag amber">Metal not marked arrived in ESP</span> ';
+  if(j&&(j.held_items||[]).length)tags+='<span class="tag amber">'+plural(j.held_items.length,'item')+' on hold</span> ';
+  if(!j&&b&&!(b.vq_bars>0))tags+='<span class="tag amber">Sheets not copied from vQuote yet</span> ';
+  if(!b&&j)tags+='<span class="tag">Added by hand</span> ';
+  return '<button class="bjob'+(going?' going':'')+(first?' first':'')+'" data-act="openrow" data-sec="cut" data-id="'+(j?j.id:'')+'" data-q="'+esc(quote)+'" data-jn="'+esc(jobNo)+'">'+
+    '<span class="bwhen">'+(going?'On the saw now':(first?'Up next · ':'')+esc(w.name)+(w.note&&x.week?' · '+esc(w.note.toLowerCase()):''))+'</span>'+
+    '<span class="bno num">'+(jobNo?esc(jobNo):'Q'+esc(quote))+'</span><span class="bname">'+esc(title)+'</span>'+
+    '<span class="bstat num">'+(j?dn+'<small> of </small>'+tot:(b&&b.vq_bars>0?b.vq_bars:'–'))+'<small> '+(j?'bars cut':'bars')+'</small></span>'+
+    '<span class="btags">'+tags+'</span><span class="meter" role="img" aria-label="'+pct+'% cut"><i style="width:'+pct+'%"></i></span></button>';
+}
+function boardHTML(){
+  const c=clockNow(),rows=boardRows(),count=k=>sectionRows(k).filter(r=>!(r.job&&r.job.status==='Done')&&!(k==='pick'&&rowWaiting(r))).length;
+  let h='<div class="top btop"><div class="grow"><h1>Saw</h1><div class="sub">'+esc(me().name||'')+'</div></div>'+
+    '<div class="bclock"><b class="num" id="bclock">'+esc(c.t)+'</b><span id="bdate">'+esc(c.d)+'</span></div>'+
+    '<button class="tbtn'+(syncBusy()?' busy':'')+'" data-act="reload" id="syncbtn">'+ICON.refresh+'<span>Refresh</span></button></div>';
+  h+='<div class="main"><div class="pad board">';
+  if(S.err)h+='<div class="note red">'+esc(S.err)+'</div>';
+  h+='<div id="syncnote">'+syncHTML()+'</div>';
+  if(S.loading&&!rows.length)h+='<div class="empty">Loading jobs…</div>';
+  else if(!rows.length)h+='<div class="empty"><b>Nothing to cut</b>A job shows here when it goes into Production in ESP.</div>';
+  else h+='<h2 class="bhead"><span>To cut</span><span class="num">'+plural(rows.length,'job')+'</span></h2><div class="bjobs">'+rows.map((x,i)=>boardCard(x,i===0)).join('')+'</div>';
+  const side=(k,label)=>{const n=count(k);return '<button class="bside" data-act="section" data-v="'+k+'"><b class="num">'+(S.loading&&!S.board.length?'…':n)+'</b><span>'+label+'</span></button>'};
+  h+='<div class="bsides">'+side('screen','Flyscreens to cut')+side('reveal','Reveals to cut')+side('pick','Jobs to pick')+'</div>'+
+    '<div class="bfoot"><button class="btn" data-act="lists">All lists and past cut sheets</button><button class="btn" data-act="signout">Sign out</button></div>';
+  return h+'</div></div>';
+}
+setInterval(function(){const e=$('#bclock');if(!e)return;const c=clockNow();e.textContent=c.t;const d=$('#bdate');if(d)d.textContent=c.d},20000);
 // Production week = the Monday of the week the job is due in ESP.
 const dayOf=d=>{const p=String(d).split('-');return new Date(+p[0],+p[1]-1,+p[2])};
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -1737,11 +1823,12 @@ document.addEventListener('click',function(ev){
   if(a==='reload')refreshNow();
   else if(a==='signout'){const s=readSess();if(s)fetch(SB+'/auth/v1/logout',{method:'POST',headers:{apikey:ANON,Authorization:'Bearer '+s.access_token}}).catch(()=>{});localStorage.removeItem('wm_session');localStorage.removeItem('wm_user');S.view='jobs';S.jobs=[];render()}
   else if(a==='showdone'){S.showDone=v==='1';loadJobs()}
-  else if(a==='openrow')openRow(id||0,b.dataset.q,b.dataset.jn);
+  else if(a==='openrow'){S.fromBoard=!!b.dataset.sec;if(b.dataset.sec)setSection(b.dataset.sec);openRow(id||0,b.dataset.q,b.dataset.jn)}
+  else if(a==='lists'){S.lists=true;render()}
   else if(a==='section'){setSection(v);render()}
-  else if(a==='home'){setSection(null);render()}
+  else if(a==='home'){if(TABLET&&!S.section)S.lists=false;setSection(null);render()}
   else if(a==='adding'){S.adding=!S.adding;S.imp=null;render()}
-  else if(a==='back'){S.view='jobs';S.job=null;loadJobs()}
+  else if(a==='back'){if(TABLET&&S.fromBoard){S.fromBoard=false;setSection(null)}S.view='jobs';S.job=null;loadJobs()}
   else if(a==='tab'){S.tab=v;render()}
   else if(a==='filter'){S.filter=v;render()}
   else if(a==='pkcuts'){try{localStorage.setItem('wm_saw_pkcuts',showCuts()?'0':'1')}catch(e){}render(true)}
